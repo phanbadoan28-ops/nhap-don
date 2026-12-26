@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Nhập đơn Pancake</title>
+<style>
+  :root { --bg:#f4f5f1; --card:#fff; --ink:#1c1d1a; --mute:#696a63; --line:#e2e2db; --ok:#1d7a4b; --okbg:#e5f4eb; --warn:#975800; --warnbg:#fff3de; --bad:#b3261e; --badbg:#fdecea; --pri:#1a5d8b; --edit:#1a5d8b; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); }
+  .hd { max-width:960px; margin:0 auto; padding:10px 14px 8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:17px; margin:0; flex:1; }
+  .tabs { display:flex; gap:6px; }
+  .tab { padding:8px 14px; border:1px solid var(--line); background:var(--bg); border-radius:8px; font-weight:600; cursor:pointer; }
+  .tab.on { background:var(--pri); color:#fff; border-color:var(--pri); }
+  main { padding:14px; max-width:960px; margin:0 auto; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  input[type=date], input[type=text], input[type=password], input[type=number], textarea, select { font:inherit; font-size:16px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; }
+  input[type=date] { width:auto; flex:1; min-width:140px; }
+  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; min-height:40px; }
+  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  button.sm { padding:5px 10px; font-size:13px; min-height:34px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .big { width:100%; padding:12px; font-size:16px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .chips { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
+  .chip { padding:6px 11px; border-radius:20px; border:1px solid var(--line); background:#fff; font-size:13px; min-height:34px; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .card.ok { border-left-color:var(--ok); } .card.warn { border-left-color:#e0a030; } .card.bad { border-left-color:var(--bad); } .card.edited { border-left-color:var(--edit); } .card.done { opacity:.75; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .don { font-weight:700; }
+  .shop { font-size:12px; color:var(--mute); }
+  .f { margin-top:8px; }
+  .f label { display:block; font-size:12px; color:var(--mute); margin-bottom:2px; }
+  .f .val { display:flex; gap:6px; }
+  .f input, .f textarea { padding:6px 8px; font-size:15px; }
+  .note { margin-top:8px; font-size:13px; padding:6px 8px; border-radius:6px; background:var(--warnbg); color:var(--warn); }
+  .note.info { background:#eef3f8; color:#2a4d69; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .b-ok { background:var(--okbg); color:var(--ok); } .b-bad { background:var(--badbg); color:var(--bad); } .b-warn { background:var(--warnbg); color:var(--warn); }
+  .tick { width:22px; height:22px; flex:none; }
+  .bar { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); }
+  .bar .in { max-width:960px; margin:0 auto; padding:10px 14px; display:flex; gap:8px; align-items:center; }
+  .msg { white-space:pre-wrap; font-size:13px; }
+  .hide { display:none !important; }
+  .err { color:var(--bad); font-size:13px; margin-top:4px; }
+  .sw { display:flex; align-items:center; gap:8px; }
+  .shopkeys { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  .prog { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:8px; }
+  .prog i { display:block; height:100%; width:30%; background:var(--pri); animation:mv 1.2s infinite ease-in-out; }
+  @keyframes mv { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
+  @media (prefers-reduced-motion: reduce) { .prog i { animation:none; width:100%; } }
+  .logrow { display:grid; grid-template-columns:120px 1fr; gap:4px 10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .logrow b { font-weight:600; }
+  a { color:var(--pri); }
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <h1>Nhập đơn Pancake</h1>
+    <div class="tabs">
+      <button class="tab on" id="t-don" onclick="tab('don')">Đơn</button>
+      <button class="tab" id="t-log" onclick="tab('log')">Nhật ký</button>
+      <button class="tab" id="t-cai" onclick="tab('cai')">Cài đặt</button>
+    </div>
+  </div>
+</header>
+
+<main id="p-don">
+  <div class="box">
+    <div class="row">
+      <input type="date" id="from"> <span>→</span> <input type="date" id="to">
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="quick(0,0)">Hôm nay</button>
+      <button class="chip" onclick="quick(1,1)">Hôm qua</button>
+      <button class="chip" onclick="quick(2,0)">3 ngày</button>
+      <button class="chip" onclick="quick(6,0)">7 ngày</button>
+    </div>
+    <div class="chips" id="shopChips"></div>
+    <label class="sw"><input type="checkbox" id="autosave" class="tick"> Tự lưu ngay các đơn đã đủ (viền xanh)</label>
+    <div class="row" style="margin-top:6px">
+      <label class="sw"><input type="checkbox" id="auto" class="tick" onchange="setAuto()"> Tự quét &amp; lưu mỗi</label>
+      <input type="number" id="autoMin" min="1" max="120" value="10" style="width:80px" onchange="setAuto()"> <span>phút (khi trang đang mở)</span>
+    </div>
+    <button class="pri big" id="btnScan" style="margin-top:10px" onclick="scan()">Quét đơn</button>
+    <div class="mute" id="status" style="margin-top:6px"></div>
+    <div class="prog hide" id="prog"><i></i></div>
+  </div>
+  <div class="chips" id="filters">
+    <button class="chip on" data-f="all" onclick="filt(this)">Tất cả</button>
+    <button class="chip" data-f="ok" onclick="filt(this)">Đủ, lưu được</button>
+    <button class="chip" data-f="need" onclick="filt(this)">Cần xem</button>
+    <button class="chip" data-f="done" onclick="filt(this)">Đã lưu</button>
+  </div>
+  <div id="list" class="grid"></div>
+</main>
+<div class="bar hide" id="bar"><div class="in">
+  <button class="sm" onclick="tickAll()">Chọn hết đơn đủ</button>
+  <span class="mute" id="selInfo" style="flex:1"></span>
+  <button class="pri" id="btnSave" onclick="saveSel()">Lưu lên Pancake</button>
+</div></div>
+
+<main id="p-log" class="hide">
+  <div class="box">
+    <div class="row"><b style="flex:1">Nhật ký lưu đơn (trên máy này)</b><button class="sm" onclick="downloadLog()">Tải file CSV</button></div>
+    <div id="logList" style="margin-top:8px"></div>
+  </div>
+</main>
+
+<main id="p-cai" class="hide">
+  <div class="box">
+    <b>Nạp nhanh từ tool trên máy tính</b>
+    <p class="mute">Chọn file <code>config.json</code> trong thư mục tool (NHAP-DON-AUTO-v2\nhap-don-auto). Trang lấy tên trang, mã shop, mã trang, sản phẩm và chìa khóa trong file rồi lưu vào trình duyệt này; không gửi file đi đâu.</p>
+    <input type="file" id="cfgFile" accept=".json,application/json" onchange="importFile(this)">
+    <div class="msg" id="impMsg" style="margin-top:6px"></div>
+  </div>
+  <div class="box">
+    <b>Khoá DeepSeek (AI đọc tin nhắn)</b> <span id="k-ds" class="mute"></span>
+    <div class="row" style="margin-top:6px"><input type="password" id="deepseek" autocomplete="off" style="flex:1" placeholder="Dán khoá DeepSeek"><button onclick="saveDs()">Lưu</button></div>
+  </div>
+  <div class="box">
+    <div class="row"><b style="flex:1">Các trang</b><button class="sm" onclick="runTest()">Kiểm tra kết nối</button></div>
+    <p class="mute">Mỗi trang cần: mã shop (số trong link pos.pancake.vn/shop/<b>…</b>), mã trang (số trong link pancake.vn/<b>…</b>), API key POS và Token trang. Bấm "Lưu &amp; tải sản phẩm": tool tự đọc các combo (1, 2, 3… hũ/cây) từ Pancake. Ô chìa khóa để trống thì giữ khoá cũ.</p>
+    <div id="keyForm"></div>
+    <div class="shopkeys">
+      <b>Thêm trang mới</b>
+      <div class="f"><label>Tên trang</label><input type="text" id="n_name" placeholder="vd: tên fanpage"></div>
+      <div class="row"><div class="f" style="flex:1"><label>Mã shop (POS)</label><input type="text" id="n_shop" inputmode="numeric"></div><div class="f" style="flex:1"><label>Mã trang (page)</label><input type="text" id="n_page" inputmode="numeric"></div></div>
+      <div class="f"><label>API key POS</label><input type="password" id="n_pos" autocomplete="off"></div>
+      <div class="f"><label>Token trang</label><input type="password" id="n_tok" autocomplete="off"></div>
+      <button class="pri" style="margin-top:8px" onclick="addShop()">Lưu &amp; tải sản phẩm</button>
+    </div>
+    <div class="msg" id="keyMsg" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><button class="sm" onclick="clearKeys()">Xoá hết cài đặt khỏi máy này</button></div>
+  </div>
+</main>
+
+<script src="app.js?v=1"></script>
+<script>
+{
+var LIST = [], FILTER = 'all', SEL = {}, BUSY = false, TIMER = null, SHOPSEL = {};
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+window.tab = function (t) {
+  ['don','log','cai'].forEach(function (x) { $('p-' + x).classList.toggle('hide', x !== t); $('t-' + x).classList.toggle('on', x === t); });
+  $('bar').classList.toggle('hide', t !== 'don' || !LIST.length);
+  if (t === 'cai') loadKeyForm();
+  if (t === 'log') renderLog();
+};
+window.quick = function (back, endBack) {
+  var a = new Date(), b = new Date();
+  a.setDate(a.getDate() - back); b.setDate(b.getDate() - endBack);
+  $('from').value = ymdLocal(a); $('to').value = ymdLocal(b);
+};
+function renderShopChips() {
+  var SH = getShops();
+  if (!SH.length) { $('shopChips').innerHTML = '<span class="mute">Chưa có trang nào: vào tab Cài đặt để thêm.</span>'; return; }
+  $('shopChips').innerHTML = SH.map(function (s) {
+    var on = SHOPSEL[s.shop_id] !== false, en = shopEnabled(s);
+    return '<button class="chip ' + (on && en ? 'on' : '') + '" ' + (en ? '' : 'disabled title="Chưa có chìa khóa"') + ' onclick="toggleShop(\'' + s.shop_id + '\')">' + esc(s.name) + (en ? '' : ' (chưa đủ cài đặt)') + '</button>';
+  }).join('');
+}
+window.toggleShop = function (id) { SHOPSEL[id] = SHOPSEL[id] === false; renderShopChips(); };
+function busy(on, text) {
+  BUSY = on; $('btnScan').disabled = on; $('prog').classList.toggle('hide', !on);
+  if (text != null) $('status').textContent = text;
+}
+
+// ---------- quét ----------
+window.scan = async function (fromAuto) {
+  if (BUSY) return;
+  var ids = getShops().filter(function (s) { return SHOPSEL[s.shop_id] !== false && shopEnabled(s); }).map(function (s) { return s.shop_id; });
+  if (!ids.length) { $('status').textContent = 'Chưa có trang nào có chìa khóa. Vào tab Cài đặt để nạp.'; return; }
+  busy(true, 'Đang quét…');
+  try {
+    var r = await scanOrders(fromAuto ? null : $('from').value, fromAuto ? null : $('to').value,
+      { shopIds: ids, auto: !!fromAuto, onProgress: function (t) { $('status').textContent = t; } });
+    LIST = r.list; SEL = {};
+    LIST.forEach(function (p) { if (p.chacChan) SEL[p.key] = true; });
+    var nSaved = 0;
+    if ($('autosave').checked || fromAuto) {
+      var ok = LIST.filter(function (p) { return p.chacChan; });
+      if (ok.length) {
+        var res = await saveProposals(ok, function (t) { $('status').textContent = t; });
+        LIST.forEach(function (p) { if (res[p.key]) { p.status = res[p.key]; if (!/LỖI/.test(res[p.key])) { SEL[p.key] = false; nSaved++; } } });
+      }
+      if (fromAuto) {
+        var st = loadState(), now = Date.now();
+        LIST.forEach(function (p) { if (!p.status && !st[p.key]) st[p.key] = { s: 'can-xem', t: now }; });
+        saveState(st);
+      }
+    }
+    var nOk = LIST.filter(function (p) { return p.chacChan; }).length;
+    busy(false, (fromAuto ? '[Tự động ' + nowText() + '] ' : '') + r.info.join(' · ') + ' · ' + LIST.length + ' đơn cần xử lý, ' + nOk + ' đơn đủ' + (nSaved ? ', đã lưu ' + nSaved : '') + ' (' + r.seconds + ' giây)');
+    render();
+  } catch (e) { busy(false, 'Lỗi: ' + (e.message || e)); }
+};
+window.setAuto = function () {
+  if (TIMER) { clearInterval(TIMER); TIMER = null; }
+  var on = $('auto').checked, m = Math.max(1, parseInt($('autoMin').value, 10) || 10);
+  try { localStorage.setItem('nhapdon_auto', JSON.stringify({ on: on, m: m })); } catch (e) {}
+  if (on) { TIMER = setInterval(function () { scan(true); }, m * 60000); scan(true); }
+};
+window.filt = function (b) {
+  FILTER = b.getAttribute('data-f');
+  Array.prototype.forEach.call(document.querySelectorAll('#filters .chip'), function (c) { c.classList.toggle('on', c === b); });
+  render();
+};
+function kind(p) {
+  if (/ĐÃ LƯU|LƯU 1 PHẦN/.test(p.status || '')) return 'done';
+  return p.chacChan ? 'ok' : 'need';
+}
+function render() {
+  var html = LIST.map(function (p, i) {
+    var k = kind(p);
+    if (FILTER !== 'all' && FILTER !== k) return '';
+    var cls = k === 'done' ? 'done ok' : (p.suaTay ? 'edited' : (k === 'need' ? (p.coTheLuu ? 'warn' : 'bad') : 'ok'));
+    var badge = p.status ? '<span class="badge ' + (/LỖI/.test(p.status) ? 'b-bad' : 'b-ok') + '">' + esc(p.status) + '</span>'
+      : (p.chacChan ? '<span class="badge b-ok">Đủ</span>' : '<span class="badge b-warn">Cần xem</span>');
+    var tick = (p.coTheLuu && k !== 'done') ? '<input type="checkbox" class="tick" ' + (SEL[p.key] ? 'checked' : '') + ' onchange="sel(' + i + ',this.checked)">' : '';
+    var unit = (findShop(p.shopId) || {}).unit || 'hũ';
+    return '<div class="card ' + cls + '">' +
+      '<div class="top"><div><span class="don">#' + esc(p.don) + '</span> <span class="shop">' + esc(p.shopName) + '</span></div><div class="row">' + badge + tick + '</div></div>' +
+      field(i, 'khach', 'Người nhận · ' + esc(p.sdt), p.khach, false, '') +
+      field(i, 'sohu', 'Số ' + unit, p.soHu, false, Object.keys((findShop(p.shopId) || {}).products || {}).join(', ')) +
+      field(i, 'diachi', 'Địa chỉ', p.diaChi === '?' ? '' : p.diaChi, true, 'Số nhà, đường, xã/phường, (huyện), tỉnh') +
+      (p.vanDe ? '<div class="note">' + esc(p.vanDe) + '</div>' : '') +
+      (p.ghiChu ? '<div class="note info">' + esc(p.ghiChu) + '</div>' : '') +
+      '<div class="err" id="err' + i + '"></div></div>';
+  }).join('');
+  $('list').innerHTML = html || '<p class="mute">Không có đơn nào.</p>';
+  $('bar').classList.toggle('hide', !LIST.length || $('p-don').classList.contains('hide'));
+  selInfo();
+}
+function field(i, f, label, val, multi, ph) {
+  var v = val === '?' ? '' : val;
+  var input = multi
+    ? '<textarea rows="2" id="' + f + i + '" placeholder="' + esc(ph) + '">' + esc(v) + '</textarea>'
+    : '<input type="text" id="' + f + i + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"' + (f === 'sohu' ? ' inputmode="numeric"' : '') + '>';
+  return '<div class="f"><label>' + label + '</label><div class="val">' + input + '<button class="sm" onclick="edit(' + i + ',\'' + f + '\')">Sửa</button></div></div>';
+}
+window.edit = async function (i, f) {
+  var p = LIST[i], v = $(f + i).value;
+  $('err' + i).textContent = 'Đang xử lý…';
+  try {
+    await loadGeo();
+    var r = await applyEdit(p, f, v);
+    if (!r.ok) { $('err' + i).textContent = r.msg; return; }
+    LIST[i] = r.p; SEL[r.p.key] = true; render();
+  } catch (e) { $('err' + i).textContent = 'Lỗi: ' + (e.message || e); }
+};
+window.sel = function (i, on) { SEL[LIST[i].key] = on; selInfo(); };
+window.tickAll = function () { LIST.forEach(function (p) { if (p.chacChan && kind(p) !== 'done') SEL[p.key] = true; }); render(); };
+function selInfo() {
+  var n = LIST.filter(function (p) { return SEL[p.key] && p.coTheLuu && kind(p) !== 'done'; }).length;
+  $('selInfo').textContent = 'Đã chọn ' + n + ' đơn';
+  $('btnSave').disabled = !n || BUSY;
+}
+window.saveSel = async function () {
+  var ps = LIST.filter(function (p) { return SEL[p.key] && p.coTheLuu && kind(p) !== 'done'; });
+  if (!ps.length || BUSY) return;
+  $('btnSave').disabled = true; busy(true, 'Đang lưu ' + ps.length + ' đơn…');
+  try {
+    var res = await saveProposals(ps, function (t) { $('status').textContent = t; });
+    LIST.forEach(function (p) { if (res[p.key]) { p.status = res[p.key]; if (!/LỖI/.test(res[p.key])) SEL[p.key] = false; } });
+    var ok = Object.keys(res).filter(function (k) { return !/LỖI/.test(res[k]); }).length;
+    busy(false, 'Đã lưu ' + ok + '/' + ps.length + ' đơn lên Pancake');
+    render();
+  } catch (e) { busy(false, 'Lỗi khi lưu: ' + (e.message || e)); selInfo(); }
+};
+
+// ---------- nhật ký ----------
+function renderLog() {
+  var log = getLog().slice().reverse();
+  $('logList').innerHTML = log.length ? log.slice(0, 300).map(function (r) {
+    return '<div class="logrow"><span class="mute">' + esc(r[0]) + '</span><span><b>' + esc(r[4]) + '</b> ' + esc(r[2]) + ' · ' + esc(r[1]) + ' · ' + esc(r[3]) + '<br><span class="mute">' + esc(r[5]) + '</span></span></div>';
+  }).join('') : '<p class="mute">Chưa có gì.</p>';
+}
+window.downloadLog = function () {
+  var rows = [['Thoi gian', 'Trang', 'Don', 'SDT', 'Ket qua', 'Chi tiet']].concat(getLog());
+  var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'nhat-ky-nhap-don.csv'; a.click();
+};
+
+// ---------- cài đặt ----------
+function loadKeyForm() {
+  $('k-ds').textContent = deepseekKey() ? '(đã có)' : '(chưa có)';
+  var SH = getShops();
+  $('keyForm').innerHTML = SH.map(function (s) {
+    var pk = Object.keys(s.products), id = esc(s.shop_id);
+    return '<div class="shopkeys"><div class="row"><b style="flex:1">' + esc(s.name) + '</b><span class="badge ' + (shopEnabled(s) ? 'b-ok">Sẵn sàng' : 'b-warn">Chưa đủ') + '</span></div>' +
+      '<div class="mute">Shop ' + id + ' · Trang ' + esc(s.page_id || '?') + ' · ' + (pk.length ? 'Combo ' + esc(pk.join(', ')) + ' ' + esc(s.unit) + (s.kindTxt ? ' (' + esc(s.kindTxt) + ')' : '') : 'chưa có sản phẩm') + '</div>' +
+      '<div class="f"><label>API key POS ' + (s.pos ? '(đã có)' : '(chưa có)') + ' · <a href="https://pos.pancake.vn/shop/' + id + '/setting/third-party" target="_blank" rel="noopener">mở trang lấy</a></label><input type="password" id="pos_' + id + '" autocomplete="off"></div>' +
+      '<div class="f"><label>Token trang ' + (s.page ? '(đã có)' : '(chưa có)') + (s.page_id ? ' · <a href="https://pancake.vn/' + esc(s.page_id) + '/setting/tools" target="_blank" rel="noopener">mở trang lấy</a> (chỉ bấm Sao chép)' : '') + '</label><input type="password" id="page_' + id + '" autocomplete="off"></div>' +
+      '<div class="row" style="margin-top:8px"><button class="sm pri" data-id="' + id + '" onclick="saveShopKeys(this.dataset.id)">Lưu &amp; tải sản phẩm</button><button class="sm" data-id="' + id + '" onclick="delShop(this.dataset.id)">Xoá trang</button></div></div>';
+  }).join('');
+}
+async function reloadProducts(id) {
+  try { var r = await refreshShop(id); return 'đã tải ' + r.count + ' combo (' + Object.keys(r.products).join(', ') + ' ' + r.unit + ')' + (r.skipped.length ? '; bỏ qua: ' + r.skipped.slice(0, 3).join('; ') : ''); }
+  catch (e) {
+    var s = findShop(id), pk = s ? Object.keys(s.products) : [];
+    if (pk.length) return 'dùng ' + pk.length + ' combo có sẵn (' + pk.join(', ') + ' ' + s.unit + ')';
+    return 'chưa tải được sản phẩm: ' + (e.message || e);
+  }
+}
+window.saveShopKeys = async function (id) {
+  upsertShop({ shop_id: id, pos: $('pos_' + id).value.trim(), page: $('page_' + id).value.trim() });
+  $('keyMsg').textContent = 'Đang tải sản phẩm…';
+  $('keyMsg').textContent = findShop(id).name + ': ' + await reloadProducts(id);
+  loadKeyForm(); renderShopChips();
+};
+window.addShop = async function () {
+  var id = $('n_shop').value.replace(/\D/g, ''), pg = $('n_page').value.replace(/\D/g, '');
+  if (!id || !pg) { $('keyMsg').textContent = 'Cần nhập mã shop và mã trang (chỉ gồm chữ số).'; return; }
+  upsertShop({ shop_id: id, page_id: pg, name: $('n_name').value.trim() || ('Shop ' + id), pos: $('n_pos').value.trim(), page: $('n_tok').value.trim() });
+  ['n_name', 'n_shop', 'n_page', 'n_pos', 'n_tok'].forEach(function (k) { $(k).value = ''; });
+  $('keyMsg').textContent = 'Đang tải sản phẩm…';
+  $('keyMsg').textContent = findShop(id).name + ': ' + await reloadProducts(id);
+  loadKeyForm(); renderShopChips();
+};
+function confirmBox(t) { try { return window.confirm(t); } catch (e) { return true; } }
+window.delShop = function (id) {
+  var s = findShop(id); if (!s || !confirmBox('Xoá trang ' + s.name + ' khỏi máy này?')) return;
+  removeShop(id); loadKeyForm(); renderShopChips();
+};
+window.saveDs = function () {
+  var d = $('deepseek').value.trim(); if (!d) return;
+  var c = loadCfg(); c.deepseek = d; saveCfg(c); $('deepseek').value = ''; loadKeyForm();
+};
+window.clearKeys = function () {
+  if (!confirmBox('Xoá hết trang và chìa khóa khỏi máy này?')) return;
+  localStorage.removeItem(CFG_KEY); $('keyMsg').textContent = 'Đã xoá cài đặt khỏi máy này.'; loadKeyForm(); renderShopChips();
+};
+window.runTest = async function () {
+  $('keyMsg').textContent = 'Đang kiểm tra…';
+  try { $('keyMsg').textContent = (await testKeys()).join('\n'); } catch (e) { $('keyMsg').textContent = 'Lỗi: ' + e.message; }
+};
+window.importFile = function (inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    try {
+      var txt = String(rd.result).replace(/^\ufeff/, '');
+      var n = importConfigJson(JSON.parse(txt));
+      loadKeyForm(); renderShopChips();
+      if (!n) { $('impMsg').textContent = 'Không thấy trang nào trong file này.'; return; }
+      $('impMsg').textContent = 'Đã nạp ' + n + ' mục. Đang đọc sản phẩm từ Pancake…';
+      (async function () {
+        var lines = [], SH = getShops();
+        for (var i = 0; i < SH.length; i++) { if (SH[i].pos) lines.push(SH[i].name + ': ' + await reloadProducts(SH[i].shop_id)); }
+        $('impMsg').textContent = 'Đã nạp từ config.json.\n' + lines.join('\n');
+        loadKeyForm(); renderShopChips();
+      })();
+    } catch (e) { $('impMsg').textContent = 'File không đọc được: ' + e.message; }
+    inp.value = '';
+  };
+  rd.readAsText(f, 'utf-8');
+};
+
+// ---------- khởi động ----------
+quick(0, 0);
+renderShopChips();
+loadGeo().catch(function () {});
+try { var au = JSON.parse(localStorage.getItem('nhapdon_auto') || 'null'); if (au) { $('autoMin').value = au.m || 10; if (au.on) { $('auto').checked = true; setAuto(); } } } catch (e) {}
+if (!getShops().some(shopEnabled)) { tab('cai'); }
+}
+</script>
+</body>
+</html>
