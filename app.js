@@ -351,7 +351,14 @@ function resolveNew(txt) {
 
 // ---- Bản đồ OpenStreetMap: tìm phường/xã từ tên đường, thôn, ấp ----
 var OSM_CACHE = {}, OSM_LAST = 0, OSM_BUDGET = 25;   // tối đa 25 lần tra bản đồ / lần chạy
-async function osmSearch(q) {
+// Bản đồ chỉ cho tra 1 lần/giây: các trang quét cùng lúc phải xếp hàng
+var OSM_QUEUE = Promise.resolve();
+function osmSearch(q) {
+  var job = OSM_QUEUE.then(function () { return osmSearchNow(q); });
+  OSM_QUEUE = job.catch(function () {});
+  return job;
+}
+async function osmSearchNow(q) {
   if (OSM_CACHE[q]) return OSM_CACHE[q];
   if (OSM_BUDGET <= 0) return [];
   OSM_BUDGET--;
@@ -1061,90 +1068,102 @@ function logRows(rows) {
 }
 function getLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) { return []; } }
 
-// ---------------- QUÉT ----------------
-// from, to: 'yyyy-MM-dd'. onProgress(text)
+// ---------------- QUÉT (tất cả các trang cùng lúc) ----------------
+// from, to: 'yyyy-MM-dd'. opts: { shopIds, auto, onProgress(text), onLog(text) }
 async function scanOrders(from, to, opts) {
   opts = opts || {};
-  var say = opts.onProgress || function () {};
   var t0 = Date.now();
   await loadGeo();
-  OSM_BUDGET = opts.osmBudget || 40;
+  OSM_BUDGET = opts.osmBudget || 60;
   var today = ymdLocal(new Date());
   from = from || today; to = to || today;
   if (to < from) { var tmp = from; from = to; to = tmp; }
-  var startUnix = Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000);
-  var endUnix = Math.min(Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000), Math.floor(Date.now() / 1000));
-  var state = loadState(), list = [], info = [], logs = [];
-
-  var SH = getShops();
-  for (var si = 0; si < SH.length; si++) {
-    var shop = SH[si], keys = shopKeys(shop);
-    if (opts.shopIds && opts.shopIds.indexOf(shop.shop_id) < 0) continue;
-    if (!shopEnabled(shop)) { info.push(shop.name + ': chưa đủ mã/chìa khóa/sản phẩm'); continue; }
-    say('Đang lấy danh sách đơn: ' + shop.name + '…');
-    var base = POS_BASE + '/shops/' + shop.shop_id + '/orders?api_key=' + encodeURIComponent(keys.pos) + '&filter_status%5B%5D=0&updateStatus=inserted_at&startDateTime=' + startUnix + '&endDateTime=' + endUnix + '&page_size=100';
-    var orders = [], seen = {};
-    try {
-      for (var pg = 1; pg <= 60; pg++) {
-        var batch = ((await httpJson(base + '&page_number=' + pg)).data) || [];
-        var fresh = batch.filter(function (x) { return !seen[x.id]; });
-        fresh.forEach(function (x) { seen[x.id] = 1; orders.push(slimOrder(x)); });
-        if (batch.length < 100 || !fresh.length) break;
-      }
-    } catch (e) { info.push(shop.name + ': không lấy được danh sách đơn (' + e.message + ')'); continue; }
-    orders.sort(function (a, b) { return Number(a.id) - Number(b.id); });
-
-    var seenPhones = {};
-    orders.forEach(function (o) { if (o.bill_phone_number && !orderNeeds(o) && !seenPhones[o.bill_phone_number]) seenPhones[o.bill_phone_number] = o.id; });
-    var skip = function (o) {
-      if (opts.ignoreState) return false;
-      var s = state[shop.shop_id + '-' + o.id];
-      if (!s) return false;
-      if (s.s === 'can-xem' || s.s === 'mot-phan') return opts.auto && (Date.now() - s.t) < 30 * 60000;
-      return true;
-    };
-    var todo = orders.filter(function (o) { return o.bill_phone_number && orderNeeds(o) && !skip(o); });
-    info.push(shop.name + ': ' + orders.length + ' đơn Mới, ' + todo.length + ' đơn cần điền');
-
-    // đọc tin nhắn + hỏi AI, 16 đơn cùng lúc
-    var pre = {}, done = 0;
-    var withConv = todo.filter(function (o) { return o.conversation_id; });
-    await pool(withConv, 16, async function (o) {
-      var j = await httpJson(PAGE_BASE + '/pages/' + shop.page_id + '/conversations/' + encodeURIComponent(o.conversation_id) + '/messages?page_access_token=' + encodeURIComponent(keys.page));
-      var d = digestMessages(shop, j.messages, o.inserted_at);
-      var a = await askAI(d.transcript, shop);
-      if (a) { d.ai = a.ai || null; d.err = a.err || null; }
-      pre[o.id] = d;
-      done++; say(shop.name + ': đã đọc tin nhắn ' + done + '/' + withConv.length + ' đơn…');
+  var range = {
+    start: Math.floor(new Date(from + 'T00:00:00+07:00').getTime() / 1000),
+    end: Math.min(Math.floor(new Date(to + 'T23:59:59+07:00').getTime() / 1000), Math.floor(Date.now() / 1000))
+  };
+  var state = loadState();
+  var shops = getShops().filter(function (s) { return !opts.shopIds || opts.shopIds.indexOf(s.shop_id) >= 0; });
+  var prog = {};
+  var say = function (shop, t) { prog[shop.shop_id] = shop.name + ': ' + t; if (opts.onProgress) opts.onProgress(shops.map(function (s) { return prog[s.shop_id]; }).filter(Boolean).join(' · ')); };
+  var parts = await Promise.all(shops.map(function (shop) {
+    return scanShop(shop, range, state, opts, function (t) { say(shop, t); }).catch(function (e) {
+      return { list: [], info: [shop.name + ': lỗi ' + (e.message || e)], logs: [] };
     });
-
-    var notes = [];
-    for (var oi = 0; oi < orders.length; oi++) {
-      var o = orders[oi];
-      if (!o.bill_phone_number || !orderNeeds(o) || skip(o)) continue;
-      if (seenPhones[o.bill_phone_number] && String(seenPhones[o.bill_phone_number]) !== String(o.id)) {
-        list.push(makeProposal(shop, o, null, { vanDe: 'Có thể trùng với đơn #' + seenPhones[o.bill_phone_number] + ' (cùng SĐT)', block: 'trùng SĐT' }));
-        continue;
-      }
-      seenPhones[o.bill_phone_number] = o.id;
-      say(shop.name + ': đang tách địa chỉ đơn #' + o.id + '…');
-      var res;
-      try { res = await analyzeOrder(shop, o, pre[o.id]); } catch (e) { info.push('#' + o.id + ': lỗi ' + e.message); continue; }
-      var p = makeProposal(shop, o, res);
-      if (res.van_de.indexOf('Khach chua gui dia chi') >= 0 && !/chưa cho địa chỉ/.test(o.note || '')) notes.push(p);
-      list.push(p);
-    }
-    // ghi note "Khách chưa cho địa chỉ"
-    await pool(notes, 10, async function (p) {
-      var nb = JSON.parse(JSON.stringify(p.body || {}));
-      addExisting(p.order, nb);
-      nb.note = p.order.note ? p.order.note + ' | Khách chưa cho địa chỉ' : 'Khách chưa cho địa chỉ';
-      var r = await fetch(orderUrl(shop, p.don), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nb) });
-      if (r.ok) { p.order.note = nb.note; logs.push([nowText(), shop.name, '#' + p.don, p.sdt, 'GHI NOTE', 'Khách chưa cho địa chỉ']); }
-    });
-  }
+  }));
+  var list = [], info = [], logs = [];
+  parts.forEach(function (r) { list = list.concat(r.list); info = info.concat(r.info); logs = logs.concat(r.logs); });
   logRows(logs);
   return { list: list, info: info, seconds: Math.round((Date.now() - t0) / 1000) };
+}
+async function scanShop(shop, range, state, opts, say) {
+  var list = [], info = [], logs = [], keys = shopKeys(shop);
+  var log = opts.onLog || function () {};
+  if (!shopEnabled(shop)) return { list: [], info: [shop.name + ': chưa đủ mã/chìa khóa/sản phẩm'], logs: [] };
+  say('đang lấy danh sách đơn…');
+  var base = POS_BASE + '/shops/' + shop.shop_id + '/orders?api_key=' + encodeURIComponent(keys.pos) + '&filter_status%5B%5D=0&updateStatus=inserted_at&startDateTime=' + range.start + '&endDateTime=' + range.end + '&page_size=100';
+  var orders = [], seen = {};
+  try {
+    for (var pg = 1; pg <= 60; pg++) {
+      var batch = ((await httpJson(base + '&page_number=' + pg)).data) || [];
+      var fresh = batch.filter(function (x) { return !seen[x.id]; });
+      fresh.forEach(function (x) { seen[x.id] = 1; orders.push(slimOrder(x)); });
+      if (batch.length < 100 || !fresh.length) break;
+    }
+  } catch (e) { return { list: [], info: [shop.name + ': không lấy được danh sách đơn (' + e.message + ')'], logs: [] }; }
+  orders.sort(function (a, b) { return Number(a.id) - Number(b.id); });
+
+  var seenPhones = {};
+  orders.forEach(function (o) { if (o.bill_phone_number && !orderNeeds(o) && !seenPhones[o.bill_phone_number]) seenPhones[o.bill_phone_number] = o.id; });
+  var skip = function (o) {
+    if (opts.ignoreState) return false;
+    var s = state[shop.shop_id + '-' + o.id];
+    if (!s) return false;
+    if (s.s === 'can-xem' || s.s === 'mot-phan') return opts.auto && (Date.now() - s.t) < 30 * 60000;
+    return true;
+  };
+  var todo = orders.filter(function (o) { return o.bill_phone_number && orderNeeds(o) && !skip(o); });
+  info.push(shop.name + ': ' + orders.length + ' đơn Mới, ' + todo.length + ' cần điền');
+  log(shop.name + ': ' + orders.length + ' đơn Mới, ' + todo.length + ' đơn cần điền');
+
+  // đọc tin nhắn + hỏi AI, 12 đơn cùng lúc mỗi trang
+  var pre = {}, done = 0;
+  var withConv = todo.filter(function (o) { return o.conversation_id; });
+  await pool(withConv, 12, async function (o) {
+    var j = await httpJson(PAGE_BASE + '/pages/' + shop.page_id + '/conversations/' + encodeURIComponent(o.conversation_id) + '/messages?page_access_token=' + encodeURIComponent(keys.page));
+    var d = digestMessages(shop, j.messages, o.inserted_at);
+    var a = await askAI(d.transcript, shop);
+    if (a) { d.ai = a.ai || null; d.err = a.err || null; }
+    pre[o.id] = d;
+    done++; say('đọc tin nhắn ' + done + '/' + withConv.length);
+  });
+
+  var notes = [];
+  for (var oi = 0; oi < orders.length; oi++) {
+    var o = orders[oi];
+    if (!o.bill_phone_number || !orderNeeds(o) || skip(o)) continue;
+    if (seenPhones[o.bill_phone_number] && String(seenPhones[o.bill_phone_number]) !== String(o.id)) {
+      list.push(makeProposal(shop, o, null, { vanDe: 'Có thể trùng với đơn #' + seenPhones[o.bill_phone_number] + ' (cùng SĐT)', block: 'trùng SĐT' }));
+      continue;
+    }
+    seenPhones[o.bill_phone_number] = o.id;
+    say('tách địa chỉ đơn #' + o.id);
+    var res;
+    try { res = await analyzeOrder(shop, o, pre[o.id]); } catch (e) { info.push('#' + o.id + ': lỗi ' + e.message); continue; }
+    var p = makeProposal(shop, o, res);
+    if (res.van_de.indexOf('Khach chua gui dia chi') >= 0 && !/chưa cho địa chỉ/.test(o.note || '')) notes.push(p);
+    list.push(p);
+  }
+  // ghi note "Khách chưa cho địa chỉ"
+  await pool(notes, 10, async function (p) {
+    var nb = JSON.parse(JSON.stringify(p.body || {}));
+    addExisting(p.order, nb);
+    nb.note = p.order.note ? p.order.note + ' | Khách chưa cho địa chỉ' : 'Khách chưa cho địa chỉ';
+    var r = await fetch(orderUrl(shop, p.don), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nb) });
+    if (r.ok) { p.order.note = nb.note; logs.push([nowText(), shop.name, '#' + p.don, p.sdt, 'GHI NOTE', 'Khách chưa cho địa chỉ']); log(shop.name + ' #' + p.don + ': ghi note "Khách chưa cho địa chỉ"'); }
+  });
+  say('xong');
+  return { list: list, info: info, logs: logs };
 }
 function ymdLocal(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 

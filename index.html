@@ -5,374 +5,402 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Nhập đơn Pancake</title>
+<title>Tool nhập đơn Pancake</title>
 <style>
-  :root { --bg:#f4f5f1; --card:#fff; --ink:#1c1d1a; --mute:#696a63; --line:#e2e2db; --ok:#1d7a4b; --okbg:#e5f4eb; --warn:#975800; --warnbg:#fff3de; --bad:#b3261e; --badbg:#fdecea; --pri:#1a5d8b; --edit:#1a5d8b; }
+  /* Giao diện giống tool trên máy tính: thanh nút, chọn ngày, bảng đơn, khung nhật ký */
+  :root { --bg:#f3f4f6; --ink:#111827; --mute:#6b7280; --line:#d1d5db; --blue:#2563eb; --green:#15803d; --gray:#6b7280; --dark:#4b5563; --orange:#c2410c;
+          --yellow:#fef3c7; --grayrow:#e5e7eb; --editrow:#dbeafe; --editink:#1e40af; }
   * { box-sizing:border-box; min-width:0; }
-  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); }
-  .hd { max-width:960px; margin:0 auto; padding:10px 14px 8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:17px; margin:0; flex:1; }
-  .tabs { display:flex; gap:6px; }
-  .tab { padding:8px 14px; border:1px solid var(--line); background:var(--bg); border-radius:8px; font-weight:600; cursor:pointer; }
-  .tab.on { background:var(--pri); color:#fff; border-color:var(--pri); }
-  main { padding:14px; max-width:960px; margin:0 auto; }
-  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  input[type=date], input[type=text], input[type=password], input[type=number], textarea, select { font:inherit; font-size:16px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; }
-  input[type=date] { width:auto; flex:1; min-width:140px; }
-  button { font:inherit; padding:9px 13px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; min-height:40px; }
-  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
-  button.sm { padding:5px 10px; font-size:13px; min-height:34px; }
-  button:disabled { opacity:.5; cursor:default; }
-  .big { width:100%; padding:12px; font-size:16px; }
-  .mute { color:var(--mute); font-size:13px; }
-  .chips { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
-  .chip { padding:6px 11px; border-radius:20px; border:1px solid var(--line); background:#fff; font-size:13px; min-height:34px; }
-  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap:10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:12px; padding:10px 12px; }
-  .card.ok { border-left-color:var(--ok); } .card.warn { border-left-color:#e0a030; } .card.bad { border-left-color:var(--bad); } .card.edited { border-left-color:var(--edit); } .card.done { opacity:.75; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .don { font-weight:700; }
-  .shop { font-size:12px; color:var(--mute); }
-  .f { margin-top:8px; }
-  .f label { display:block; font-size:12px; color:var(--mute); margin-bottom:2px; }
-  .f .val { display:flex; gap:6px; }
-  .f input, .f textarea { padding:6px 8px; font-size:15px; }
-  .note { margin-top:8px; font-size:13px; padding:6px 8px; border-radius:6px; background:var(--warnbg); color:var(--warn); }
-  .note.info { background:#eef3f8; color:#2a4d69; }
-  .badge { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
-  .b-ok { background:var(--okbg); color:var(--ok); } .b-bad { background:var(--badbg); color:var(--bad); } .b-warn { background:var(--warnbg); color:var(--warn); }
-  .tick { width:22px; height:22px; flex:none; }
-  .bar { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); }
-  .bar .in { max-width:960px; margin:0 auto; padding:10px 14px; display:flex; gap:8px; align-items:center; }
-  .msg { white-space:pre-wrap; font-size:13px; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.4 "Segoe UI", -apple-system, Roboto, sans-serif; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; }
+  .tabs { display:flex; gap:2px; padding:6px 8px 0; background:#e5e7eb; border-bottom:1px solid var(--line); }
+  .tab { padding:8px 16px; border:1px solid var(--line); border-bottom:none; background:#f9fafb; border-radius:6px 6px 0 0; font:inherit; font-weight:600; cursor:pointer; color:var(--dark); }
+  .tab.on { background:#fff; color:var(--ink); position:relative; top:1px; }
+  .page { flex:1; display:flex; flex-direction:column; background:#fff; min-height:0; }
   .hide { display:none !important; }
-  .err { color:var(--bad); font-size:13px; margin-top:4px; }
-  .sw { display:flex; align-items:center; gap:8px; }
-  .shopkeys { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
-  .prog { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:8px; }
-  .prog i { display:block; height:100%; width:30%; background:var(--pri); animation:mv 1.2s infinite ease-in-out; }
-  @keyframes mv { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
-  @media (prefers-reduced-motion: reduce) { .prog i { animation:none; width:100%; } }
-  .logrow { display:grid; grid-template-columns:120px 1fr; gap:4px 10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .logrow b { font-weight:600; }
-  a { color:var(--pri); }
+  .toolbar { padding:10px 8px 6px; display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; border-bottom:1px solid var(--line); }
+  .btn { font:inherit; font-weight:700; color:#fff; border:none; border-radius:4px; padding:0 14px; height:38px; cursor:pointer; white-space:nowrap; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .b-blue { background:var(--blue); } .b-green { background:var(--green); } .b-gray { background:var(--gray); } .b-dark { background:var(--dark); } .b-orange { background:var(--orange); }
+  .sbtn { font:inherit; height:30px; padding:0 10px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; white-space:nowrap; }
+  .chk { display:flex; align-items:center; gap:6px; font-weight:700; white-space:nowrap; }
+  .chk input { width:18px; height:18px; }
+  .lbl { font-weight:700; white-space:nowrap; }
+  input[type=date] { font:inherit; font-weight:700; height:32px; padding:0 6px; border:1px solid var(--line); border-radius:4px; }
+  .break { flex-basis:100%; height:0; }
+  #status { font-weight:700; color:var(--ink); }
+  .shops { display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .shops label { display:flex; align-items:center; gap:5px; font-weight:600; }
+  .shops label.off { color:var(--mute); font-weight:400; }
+  .hint { padding:6px 8px; font-size:13px; color:var(--dark); background:#f9fafb; border-bottom:1px solid var(--line); }
+  .gridwrap { flex:1; overflow:auto; min-height:200px; }
+  table { border-collapse:collapse; width:100%; min-width:1100px; }
+  th { position:sticky; top:0; background:#f3f4f6; font-weight:700; text-align:left; padding:6px 8px; border:1px solid var(--line); white-space:nowrap; z-index:1; }
+  td { padding:6px 8px; border:1px solid var(--line); vertical-align:top; white-space:pre-wrap; word-break:break-word; }
+  td.c { text-align:center; } td.n { white-space:nowrap; }
+  td.ed { color:var(--editink); cursor:text; }
+  td.ed:hover { outline:2px solid #93c5fd; outline-offset:-2px; }
+  td.ed input, td.ed textarea { width:100%; font:inherit; border:2px solid var(--blue); padding:3px 4px; }
+  tr.yellow td { background:var(--yellow); } tr.grayr td { background:var(--grayrow); color:#374151; } tr.edit td { background:var(--editrow); }
+  tr.saved td { background:#ecfdf5; }
+  .res-ok { color:var(--green); font-weight:700; } .res-bad { color:#b91c1c; font-weight:700; } .res-warn { color:#b45309; font-weight:700; }
+  th.w-chk { width:52px; } th.w-don { width:64px; } th.w-sdt { width:110px; } th.w-hu { width:80px; } th.w-res { width:120px; }
+  #logBox { height:150px; overflow:auto; margin:0; padding:6px 8px; font:12px/1.45 Consolas, "Cascadia Mono", monospace; background:#111827; color:#d1fae5; border-top:1px solid var(--line); white-space:pre-wrap; }
+  .empty { padding:30px; text-align:center; color:var(--mute); }
+  /* Cài đặt */
+  .cfg { padding:15px 22px 40px; overflow:auto; }
+  .cfg h2 { font-size:18px; margin:0 0 6px; }
+  .cfg .sub { color:var(--dark); margin:0 0 14px; }
+  .fld { margin:0 0 16px; max-width:780px; }
+  .fld .top { display:flex; gap:14px; align-items:baseline; }
+  .fld .top b { flex:1; }
+  .st-ok { color:green; font-weight:700; } .st-no { color:firebrick; font-weight:700; }
+  .fld .rowi { display:flex; gap:8px; margin-top:4px; }
+  .fld input[type=text], .fld input[type=password] { flex:1; font:inherit; font-size:15px; height:32px; padding:0 8px; border:1px solid var(--line); border-radius:4px; }
+  .fld .tip { color:var(--mute); font-size:13px; margin-top:3px; }
+  .shopbox { border:1px solid var(--line); border-radius:6px; padding:12px 14px 2px; margin:0 0 16px; max-width:820px; }
+  .shopbox h3 { font-size:15px; margin:0 0 8px; display:flex; gap:10px; align-items:center; }
+  .shopbox h3 span { font-weight:400; color:var(--mute); font-size:13px; }
+  .msg { white-space:pre-wrap; font-size:13px; margin:6px 0 12px; }
+  .warnnote { color:firebrick; margin-top:14px; }
+  a { color:var(--blue); }
+  @media (max-width: 700px) { .btn { height:40px; padding:0 10px; } .toolbar { gap:8px; } #logBox { height:110px; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="hd">
-    <h1>Nhập đơn Pancake</h1>
-    <div class="tabs">
-      <button class="tab on" id="t-don" onclick="tab('don')">Đơn</button>
-      <button class="tab" id="t-log" onclick="tab('log')">Nhật ký</button>
-      <button class="tab" id="t-cai" onclick="tab('cai')">Cài đặt</button>
-    </div>
-  </div>
-</header>
+<div class="tabs">
+  <button class="tab on" id="t-main" onclick="tab('main')">Nhập đơn</button>
+  <button class="tab" id="t-cfg" onclick="tab('cfg')">Cài đặt chìa khóa</button>
+</div>
 
-<main id="p-don">
-  <div class="box">
-    <div class="row">
-      <input type="date" id="from"> <span>→</span> <input type="date" id="to">
-    </div>
-    <div class="chips">
-      <button class="chip" onclick="quick(0,0)">Hôm nay</button>
-      <button class="chip" onclick="quick(1,1)">Hôm qua</button>
-      <button class="chip" onclick="quick(2,0)">3 ngày</button>
-      <button class="chip" onclick="quick(6,0)">7 ngày</button>
-    </div>
-    <div class="chips" id="shopChips"></div>
-    <label class="sw"><input type="checkbox" id="autosave" class="tick"> Tự lưu ngay các đơn đã đủ (viền xanh)</label>
-    <div class="row" style="margin-top:6px">
-      <label class="sw"><input type="checkbox" id="auto" class="tick" onchange="setAuto()"> Tự quét &amp; lưu mỗi</label>
-      <input type="number" id="autoMin" min="1" max="120" value="10" style="width:80px" onchange="setAuto()"> <span>phút (khi trang đang mở)</span>
-    </div>
-    <button class="pri big" id="btnScan" style="margin-top:10px" onclick="scan()">Quét đơn</button>
-    <div class="mute" id="status" style="margin-top:6px"></div>
-    <div class="prog hide" id="prog"><i></i></div>
+<!-- ============ TAB NHẬP ĐƠN ============ -->
+<div class="page" id="p-main">
+  <div class="toolbar">
+    <button class="btn b-blue" id="btnScan" onclick="doScan(false)">1. Quét đơn</button>
+    <button class="btn b-green" id="btnSave" onclick="doSave()">2. Lưu các đơn đã tick</button>
+    <button class="btn b-gray" id="btnAuto" onclick="toggleAuto()">Bật tự động</button>
+    <button class="btn b-dark" id="btnLog" onclick="toggleLog()">Mở nhật ký</button>
+    <label class="chk"><input type="checkbox" id="autoSave" checked> Tự lưu đơn chắc chắn</label>
+    <div class="break"></div>
+    <span class="lbl">Quét đơn từ ngày</span><input type="date" id="from">
+    <span class="lbl">đến ngày</span><input type="date" id="to">
+    <button class="sbtn" onclick="quick(0,0)">Hôm nay</button>
+    <button class="sbtn" onclick="quick(1,1)">Hôm qua</button>
+    <button class="sbtn" onclick="quick(2,0)">3 ngày gần đây</button>
+    <button class="sbtn" onclick="quick(6,0)">7 ngày gần đây</button>
+    <div class="break"></div>
+    <span class="lbl">Trang:</span><div class="shops" id="shopList"></div>
+    <div class="break"></div>
+    <span id="status">Bấm "1. Quét đơn" để bắt đầu.</span>
   </div>
-  <div class="chips" id="filters">
-    <button class="chip on" data-f="all" onclick="filt(this)">Tất cả</button>
-    <button class="chip" data-f="ok" onclick="filt(this)">Đủ, lưu được</button>
-    <button class="chip" data-f="need" onclick="filt(this)">Cần xem</button>
-    <button class="chip" data-f="done" onclick="filt(this)">Đã lưu</button>
+  <div class="hint">Bấm đúp vào ô Khách / Số lượng / Địa chỉ (có dấu ✎) để sửa, gõ xong bấm Enter. Dòng trắng = chắc chắn. Vàng = cần xem. Xám = chưa làm được (bạn tự xử lý). Xanh = bạn đã sửa tay.</div>
+  <div class="gridwrap">
+    <table>
+      <thead><tr>
+        <th class="w-chk"><input type="checkbox" id="chkAll" title="Chọn / bỏ chọn tất cả" onchange="tickAll(this.checked)"> Lưu?</th>
+        <th>Trang</th><th class="w-don">Đơn</th><th>Khách ✎</th><th class="w-sdt">SĐT</th><th class="w-hu">Số lượng ✎</th>
+        <th style="min-width:300px">Địa chỉ sẽ nhập ✎</th><th style="min-width:240px">Cần lưu ý</th><th class="w-res">Kết quả</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">Chưa có đơn nào.</td></tr></tbody>
+    </table>
   </div>
-  <div id="list" class="grid"></div>
-</main>
-<div class="bar hide" id="bar"><div class="in">
-  <button class="sm" onclick="tickAll()">Chọn hết đơn đủ</button>
-  <span class="mute" id="selInfo" style="flex:1"></span>
-  <button class="pri" id="btnSave" onclick="saveSel()">Lưu lên Pancake</button>
-</div></div>
+  <pre id="logBox" class="hide"></pre>
+</div>
 
-<main id="p-log" class="hide">
-  <div class="box">
-    <div class="row"><b style="flex:1">Nhật ký lưu đơn (trên máy này)</b><button class="sm" onclick="downloadLog()">Tải file CSV</button></div>
-    <div id="logList" style="margin-top:8px"></div>
-  </div>
-</main>
+<!-- ============ TAB CÀI ĐẶT ============ -->
+<div class="page cfg hide" id="p-cfg">
+  <h2>Dán chìa khóa vào các ô dưới đây</h2>
+  <p class="sub">Cách làm: bấm "Mở trang lấy" → trên trang Pancake bấm nút copy / Sao chép → quay lại đây bấm "Dán" → cuối cùng bấm "Lưu cài đặt". Trên máy tính có thể chọn luôn file <b>config.json</b> của tool cũ để nạp tất cả một lần.</p>
 
-<main id="p-cai" class="hide">
-  <div class="box">
-    <b>Nạp nhanh từ tool trên máy tính</b>
-    <p class="mute">Chọn file <code>config.json</code> trong thư mục tool (NHAP-DON-AUTO-v2\nhap-don-auto). Trang lấy tên trang, mã shop, mã trang, sản phẩm và chìa khóa trong file rồi lưu vào trình duyệt này; không gửi file đi đâu.</p>
-    <input type="file" id="cfgFile" accept=".json,application/json" onchange="importFile(this)">
-    <div class="msg" id="impMsg" style="margin-top:6px"></div>
+  <div class="fld">
+    <div class="top"><b>Nạp tất cả từ file config.json (tool trên máy tính)</b></div>
+    <div class="rowi"><input type="file" id="cfgFile" accept=".json,application/json" onchange="importFile(this)"></div>
+    <div class="tip">File nằm trong thư mục NHAP-DON-AUTO-v2\nhap-don-auto. Trang chỉ đọc file này trên máy bạn, không gửi đi đâu.</div>
+    <div class="msg" id="impMsg"></div>
   </div>
-  <div class="box">
-    <b>Khoá DeepSeek (AI đọc tin nhắn)</b> <span id="k-ds" class="mute"></span>
-    <div class="row" style="margin-top:6px"><input type="password" id="deepseek" autocomplete="off" style="flex:1" placeholder="Dán khoá DeepSeek"><button onclick="saveDs()">Lưu</button></div>
-  </div>
-  <div class="box">
-    <div class="row"><b style="flex:1">Các trang</b><button class="sm" onclick="runTest()">Kiểm tra kết nối</button></div>
-    <p class="mute">Mỗi trang cần: mã shop (số trong link pos.pancake.vn/shop/<b>…</b>), mã trang (số trong link pancake.vn/<b>…</b>), API key POS và Token trang. Bấm "Lưu &amp; tải sản phẩm": tool tự đọc các combo (1, 2, 3… hũ/cây) từ Pancake. Ô chìa khóa để trống thì giữ khoá cũ.</p>
-    <div id="keyForm"></div>
-    <div class="shopkeys">
-      <b>Thêm trang mới</b>
-      <div class="f"><label>Tên trang</label><input type="text" id="n_name" placeholder="vd: tên fanpage"></div>
-      <div class="row"><div class="f" style="flex:1"><label>Mã shop (POS)</label><input type="text" id="n_shop" inputmode="numeric"></div><div class="f" style="flex:1"><label>Mã trang (page)</label><input type="text" id="n_page" inputmode="numeric"></div></div>
-      <div class="f"><label>API key POS</label><input type="password" id="n_pos" autocomplete="off"></div>
-      <div class="f"><label>Token trang</label><input type="password" id="n_tok" autocomplete="off"></div>
-      <button class="pri" style="margin-top:8px" onclick="addShop()">Lưu &amp; tải sản phẩm</button>
-    </div>
-    <div class="msg" id="keyMsg" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:10px"><button class="sm" onclick="clearKeys()">Xoá hết cài đặt khỏi máy này</button></div>
-  </div>
-</main>
 
-<script src="app.js?v=1"></script>
+  <div class="fld">
+    <div class="top"><b>Key AI DeepSeek (không bắt buộc, nên có)</b><span id="st-ds"></span></div>
+    <div class="rowi"><input type="password" id="f-ds" autocomplete="off" class="secret"><button class="sbtn" onclick="openUrl('https://platform.deepseek.com/api_keys')">Mở trang lấy</button><button class="sbtn" onclick="pasteInto('f-ds')"><b>Dán</b></button></div>
+    <div class="tip">Trang DeepSeek > API keys</div>
+  </div>
+
+  <div id="shopForms"></div>
+
+  <div class="shopbox">
+    <h3>+ Thêm trang mới <span>(mã shop là số trong link pos.pancake.vn/shop/…, mã trang là số trong link pancake.vn/…)</span></h3>
+    <div class="fld"><div class="top"><b>Tên trang</b></div><div class="rowi"><input type="text" id="n-name"></div></div>
+    <div class="fld"><div class="top"><b>Mã shop (POS)</b></div><div class="rowi"><input type="text" id="n-shop" inputmode="numeric"><button class="sbtn" onclick="pasteInto('n-shop')"><b>Dán</b></button></div></div>
+    <div class="fld"><div class="top"><b>Mã trang (page)</b></div><div class="rowi"><input type="text" id="n-page" inputmode="numeric"><button class="sbtn" onclick="pasteInto('n-page')"><b>Dán</b></button></div></div>
+    <div class="fld"><div class="top"><b>API key POS</b></div><div class="rowi"><input type="password" id="n-pos" autocomplete="off" class="secret"><button class="sbtn" onclick="pasteInto('n-pos')"><b>Dán</b></button></div><div class="tip">Cấu hình > Webhook/API > Chi tiết > tab API Key > bấm biểu tượng copy</div></div>
+    <div class="fld"><div class="top"><b>Token trang</b></div><div class="rowi"><input type="password" id="n-tok" autocomplete="off" class="secret"><button class="sbtn" onclick="pasteInto('n-tok')"><b>Dán</b></button></div><div class="tip">Cài đặt trang > Công cụ > "Public API access token" > Sao chép (KHÔNG bấm Tạo Token nếu đã có)</div></div>
+  </div>
+
+  <label class="chk" style="margin:4px 0 14px"><input type="checkbox" onchange="document.querySelectorAll('.secret').forEach(function(i){i.type=this.checked?'text':'password'}, this)"> Hiện chữ trong các ô</label>
+  <div class="fld"><div class="top"><span class="lbl">Chế độ tự động quét lại mỗi (phút):</span></div><div class="rowi"><input type="text" id="f-min" inputmode="numeric" style="flex:none;width:80px"></div></div>
+  <div class="rowi" style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn b-green" style="width:180px;height:40px" onclick="saveAll()">Lưu cài đặt</button>
+    <button class="sbtn" style="height:40px" onclick="runTest()">Kiểm tra kết nối</button>
+    <button class="sbtn" style="height:40px" onclick="clearAll()">Xoá hết cài đặt khỏi máy này</button>
+  </div>
+  <div class="msg" id="cfgMsg"></div>
+  <div class="warnnote">Lưu ý bảo mật: các chìa khóa mở toàn bộ dữ liệu khách hàng. Không gửi file config.json cho ai. Chìa khóa chỉ lưu trong trình duyệt của máy này.</div>
+</div>
+
+<script src="app.js?v=2"></script>
 <script>
 {
-var LIST = [], FILTER = 'all', SEL = {}, BUSY = false, TIMER = null, SHOPSEL = {};
+var PROPS = [], BUSY = false, TIMER = null, OFF = {};
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function hhmmss() { return new Date().toLocaleTimeString('vi-VN', { hour12: false }); }
+function say(t) { var b = $('logBox'); b.textContent += '[' + hhmmss() + '] ' + t + '\n'; b.scrollTop = b.scrollHeight; }
+
 window.tab = function (t) {
-  ['don','log','cai'].forEach(function (x) { $('p-' + x).classList.toggle('hide', x !== t); $('t-' + x).classList.toggle('on', x === t); });
-  $('bar').classList.toggle('hide', t !== 'don' || !LIST.length);
-  if (t === 'cai') loadKeyForm();
-  if (t === 'log') renderLog();
+  ['main', 'cfg'].forEach(function (x) { $('p-' + x).classList.toggle('hide', x !== t); $('t-' + x).classList.toggle('on', x === t); });
+  if (t === 'cfg') loadCfgForm();
 };
 window.quick = function (back, endBack) {
-  var a = new Date(), b = new Date();
-  a.setDate(a.getDate() - back); b.setDate(b.getDate() - endBack);
+  var a = new Date(), b = new Date(); a.setDate(a.getDate() - back); b.setDate(b.getDate() - endBack);
   $('from').value = ymdLocal(a); $('to').value = ymdLocal(b);
 };
-function renderShopChips() {
+window.toggleLog = function () {
+  var h = $('logBox').classList.toggle('hide');
+  $('btnLog').textContent = h ? 'Mở nhật ký' : 'Đóng nhật ký';
+  if (!h && !$('logBox').textContent) {
+    var old = getLog().slice(-40);
+    old.forEach(function (r) { $('logBox').textContent += '[' + r[0] + '] ' + r[4] + ' ' + r[2] + ' ' + r[1] + ' ' + r[3] + ' | ' + r[5] + '\n'; });
+  }
+};
+function renderShops() {
   var SH = getShops();
-  if (!SH.length) { $('shopChips').innerHTML = '<span class="mute">Chưa có trang nào: vào tab Cài đặt để thêm.</span>'; return; }
-  $('shopChips').innerHTML = SH.map(function (s) {
-    var on = SHOPSEL[s.shop_id] !== false, en = shopEnabled(s);
-    return '<button class="chip ' + (on && en ? 'on' : '') + '" ' + (en ? '' : 'disabled title="Chưa có chìa khóa"') + ' onclick="toggleShop(\'' + s.shop_id + '\')">' + esc(s.name) + (en ? '' : ' (chưa đủ cài đặt)') + '</button>';
+  if (!SH.length) { $('shopList').innerHTML = '<span style="color:#6b7280">chưa có trang nào, vào tab "Cài đặt chìa khóa" để thêm</span>'; return; }
+  $('shopList').innerHTML = SH.map(function (s) {
+    var en = shopEnabled(s);
+    return '<label class="' + (en ? '' : 'off') + '"><input type="checkbox" data-id="' + esc(s.shop_id) + '" ' + (en && !OFF[s.shop_id] ? 'checked' : '') + (en ? '' : ' disabled') +
+      ' onchange="OFFSET(this)"> ' + esc(s.name) + (en ? '' : ' (chưa đủ chìa khóa)') + '</label>';
   }).join('');
 }
-window.toggleShop = function (id) { SHOPSEL[id] = SHOPSEL[id] === false; renderShopChips(); };
-function busy(on, text) {
-  BUSY = on; $('btnScan').disabled = on; $('prog').classList.toggle('hide', !on);
-  if (text != null) $('status').textContent = text;
+window.OFFSET = function (el) { OFF[el.dataset.id] = !el.checked; };
+function setBusy(on, msg) {
+  BUSY = on; $('btnScan').disabled = on; $('btnSave').disabled = on;
+  document.body.style.cursor = on ? 'progress' : '';
+  if (msg) $('status').textContent = msg;
 }
+
+// ---------- bảng đơn ----------
+function rowClass(p) {
+  if (/ĐÃ LƯU|LƯU 1 PHẦN/.test(p.status || '')) return 'saved';
+  if (p.suaTay) return 'edit';
+  if (!p.coTheLuu) return 'grayr';
+  if (!p.chacChan) return 'yellow';
+  return '';
+}
+function resHtml(st) {
+  if (!st) return '';
+  var c = /LỖI/.test(st) ? 'res-bad' : (/CẦN XEM|1 PHẦN/.test(st) ? 'res-warn' : 'res-ok');
+  return '<span class="' + c + '">' + esc(st) + '</span>';
+}
+function fillGrid() {
+  if (!PROPS.length) { $('rows').innerHTML = '<tr><td colspan="9" class="empty">Không có đơn nào cần nhập.</td></tr>'; return; }
+  $('rows').innerHTML = PROPS.map(function (p, i) {
+    var done = /ĐÃ LƯU/.test(p.status || '');
+    var notes = [p.vanDe, p.ghiChu].filter(Boolean).join('\n');
+    return '<tr class="' + rowClass(p) + '">' +
+      '<td class="c"><input type="checkbox" ' + (p.tick ? 'checked' : '') + (p.coTheLuu && !done ? '' : ' disabled') + ' onchange="PROPS[' + i + '].tick=this.checked"></td>' +
+      '<td>' + esc(p.shopName) + '</td><td class="n">' + esc(p.don) + '</td>' +
+      '<td class="ed" ondblclick="startEdit(this,' + i + ',\'khach\')">' + esc(p.khach) + '</td>' +
+      '<td class="n">' + esc(p.sdt) + '</td>' +
+      '<td class="ed n" ondblclick="startEdit(this,' + i + ',\'sohu\')">' + esc(p.soHu) + '</td>' +
+      '<td class="ed" ondblclick="startEdit(this,' + i + ',\'diachi\')">' + esc(p.diaChi) + '</td>' +
+      '<td>' + esc(notes) + '</td><td>' + resHtml(p.status) + '</td></tr>';
+  }).join('');
+}
+window.startEdit = function (td, i, f) {
+  if (td.querySelector('input,textarea')) return;
+  var p = PROPS[i], cur = f === 'khach' ? p.khach : f === 'sohu' ? p.soHu : p.diaChi;
+  if (cur === '?' || cur === '(đã có)') cur = '';
+  if (f === 'sohu') cur = String(cur).replace(/[^\d]/g, '');
+  var el = document.createElement(f === 'diachi' ? 'textarea' : 'input');
+  if (f === 'diachi') el.rows = 3;
+  el.value = cur; td.textContent = ''; td.appendChild(el); el.focus(); el.select();
+  var finished = false;
+  async function commit(save) {
+    if (finished) return; finished = true;
+    var v = el.value.trim();
+    if (!save || v === String(cur).trim()) { fillGrid(); return; }
+    $('status').textContent = 'Đang kiểm tra thông tin bạn sửa...';
+    try {
+      var r = await applyEdit(p, f, v);
+      if (!r.ok) { $('status').textContent = 'Đơn #' + p.don + ': ' + r.msg; say('Đơn #' + p.don + ': ' + r.msg); fillGrid(); return; }
+      r.p.tick = true; PROPS[i] = r.p;
+      $('status').textContent = 'Đã sửa đơn #' + p.don + ' (đã tick sẵn, bấm "2. Lưu các đơn đã tick" để lưu).';
+      say('Sửa tay đơn #' + p.don + ': ' + (f === 'sohu' ? r.p.soHu : f === 'khach' ? r.p.khach : r.p.diaChi));
+    } catch (e) { $('status').textContent = 'Lỗi: ' + (e.message || e); }
+    fillGrid();
+  }
+  el.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !(f === 'diachi' && e.shiftKey)) { e.preventDefault(); commit(true); }
+    if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+  });
+  el.addEventListener('blur', function () { commit(true); });
+};
+window.tickAll = function (on) { PROPS.forEach(function (p) { if (p.coTheLuu && !/ĐÃ LƯU/.test(p.status || '')) p.tick = on; }); fillGrid(); };
 
 // ---------- quét ----------
-window.scan = async function (fromAuto) {
+window.doScan = async function (fromAuto) {
   if (BUSY) return;
-  var ids = getShops().filter(function (s) { return SHOPSEL[s.shop_id] !== false && shopEnabled(s); }).map(function (s) { return s.shop_id; });
-  if (!ids.length) { $('status').textContent = 'Chưa có trang nào có chìa khóa. Vào tab Cài đặt để nạp.'; return; }
-  busy(true, 'Đang quét…');
+  var ids = getShops().filter(function (s) { return shopEnabled(s) && !OFF[s.shop_id]; }).map(function (s) { return s.shop_id; });
+  if (!ids.length) { $('status').textContent = 'Chưa có đủ chìa khóa, vào tab "Cài đặt chìa khóa" trước.'; return; }
+  var f = $('from').value, t = $('to').value;
+  if (!fromAuto && f && t && (new Date(t) - new Date(f)) / 86400000 > 31) { $('status').textContent = 'Chỉ quét tối đa 31 ngày một lần.'; return; }
+  setBusy(true, 'Đang quét đơn ' + ids.length + ' trang cùng lúc, chờ chút...');
+  say((fromAuto ? 'Tự động: ' : '') + 'Quét ' + ids.length + ' trang, ' + (fromAuto ? 'hôm nay' : f + ' → ' + t));
   try {
-    var r = await scanOrders(fromAuto ? null : $('from').value, fromAuto ? null : $('to').value,
-      { shopIds: ids, auto: !!fromAuto, onProgress: function (t) { $('status').textContent = t; } });
-    LIST = r.list; SEL = {};
-    LIST.forEach(function (p) { if (p.chacChan) SEL[p.key] = true; });
-    var nSaved = 0;
-    if ($('autosave').checked || fromAuto) {
-      var ok = LIST.filter(function (p) { return p.chacChan; });
-      if (ok.length) {
-        var res = await saveProposals(ok, function (t) { $('status').textContent = t; });
-        LIST.forEach(function (p) { if (res[p.key]) { p.status = res[p.key]; if (!/LỖI/.test(res[p.key])) { SEL[p.key] = false; nSaved++; } } });
-      }
-      if (fromAuto) {
-        var st = loadState(), now = Date.now();
-        LIST.forEach(function (p) { if (!p.status && !st[p.key]) st[p.key] = { s: 'can-xem', t: now }; });
-        saveState(st);
-      }
+    var r = await scanOrders(fromAuto ? null : f, fromAuto ? null : t, { shopIds: ids, auto: !!fromAuto,
+      onProgress: function (x) { $('status').textContent = x; }, onLog: say });
+    PROPS = r.list.map(function (p) { p.tick = p.chacChan; return p; });
+    fillGrid();
+    var nOk = PROPS.filter(function (p) { return p.chacChan; }).length;
+    var nWarn = PROPS.filter(function (p) { return !p.chacChan && p.coTheLuu; }).length;
+    var nNo = PROPS.filter(function (p) { return !p.coTheLuu; }).length;
+    var msg = 'Tìm thấy ' + PROPS.length + ' đơn cần nhập: ' + nOk + ' chắc chắn, ' + nWarn + ' cần xem, ' + nNo + ' tự xử lý. (' + r.seconds + ' giây)';
+    setBusy(false, msg); say(msg);
+    if (($('autoSave').checked || fromAuto) && nOk > 0) {
+      say('Tự lưu ' + nOk + ' đơn chắc chắn...');
+      await doSave(true);
+      $('status').textContent += '  (' + nWarn + ' đơn vàng chờ bạn xem)';
     }
-    var nOk = LIST.filter(function (p) { return p.chacChan; }).length;
-    busy(false, (fromAuto ? '[Tự động ' + nowText() + '] ' : '') + r.info.join(' · ') + ' · ' + LIST.length + ' đơn cần xử lý, ' + nOk + ' đơn đủ' + (nSaved ? ', đã lưu ' + nSaved : '') + ' (' + r.seconds + ' giây)');
-    render();
-  } catch (e) { busy(false, 'Lỗi: ' + (e.message || e)); }
-};
-window.setAuto = function () {
-  if (TIMER) { clearInterval(TIMER); TIMER = null; }
-  var on = $('auto').checked, m = Math.max(1, parseInt($('autoMin').value, 10) || 10);
-  try { localStorage.setItem('nhapdon_auto', JSON.stringify({ on: on, m: m })); } catch (e) {}
-  if (on) { TIMER = setInterval(function () { scan(true); }, m * 60000); scan(true); }
-};
-window.filt = function (b) {
-  FILTER = b.getAttribute('data-f');
-  Array.prototype.forEach.call(document.querySelectorAll('#filters .chip'), function (c) { c.classList.toggle('on', c === b); });
-  render();
-};
-function kind(p) {
-  if (/ĐÃ LƯU|LƯU 1 PHẦN/.test(p.status || '')) return 'done';
-  return p.chacChan ? 'ok' : 'need';
-}
-function render() {
-  var html = LIST.map(function (p, i) {
-    var k = kind(p);
-    if (FILTER !== 'all' && FILTER !== k) return '';
-    var cls = k === 'done' ? 'done ok' : (p.suaTay ? 'edited' : (k === 'need' ? (p.coTheLuu ? 'warn' : 'bad') : 'ok'));
-    var badge = p.status ? '<span class="badge ' + (/LỖI/.test(p.status) ? 'b-bad' : 'b-ok') + '">' + esc(p.status) + '</span>'
-      : (p.chacChan ? '<span class="badge b-ok">Đủ</span>' : '<span class="badge b-warn">Cần xem</span>');
-    var tick = (p.coTheLuu && k !== 'done') ? '<input type="checkbox" class="tick" ' + (SEL[p.key] ? 'checked' : '') + ' onchange="sel(' + i + ',this.checked)">' : '';
-    var unit = (findShop(p.shopId) || {}).unit || 'hũ';
-    return '<div class="card ' + cls + '">' +
-      '<div class="top"><div><span class="don">#' + esc(p.don) + '</span> <span class="shop">' + esc(p.shopName) + '</span></div><div class="row">' + badge + tick + '</div></div>' +
-      field(i, 'khach', 'Người nhận · ' + esc(p.sdt), p.khach, false, '') +
-      field(i, 'sohu', 'Số ' + unit, p.soHu, false, Object.keys((findShop(p.shopId) || {}).products || {}).join(', ')) +
-      field(i, 'diachi', 'Địa chỉ', p.diaChi === '?' ? '' : p.diaChi, true, 'Số nhà, đường, xã/phường, (huyện), tỉnh') +
-      (p.vanDe ? '<div class="note">' + esc(p.vanDe) + '</div>' : '') +
-      (p.ghiChu ? '<div class="note info">' + esc(p.ghiChu) + '</div>' : '') +
-      '<div class="err" id="err' + i + '"></div></div>';
-  }).join('');
-  $('list').innerHTML = html || '<p class="mute">Không có đơn nào.</p>';
-  $('bar').classList.toggle('hide', !LIST.length || $('p-don').classList.contains('hide'));
-  selInfo();
-}
-function field(i, f, label, val, multi, ph) {
-  var v = val === '?' ? '' : val;
-  var input = multi
-    ? '<textarea rows="2" id="' + f + i + '" placeholder="' + esc(ph) + '">' + esc(v) + '</textarea>'
-    : '<input type="text" id="' + f + i + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"' + (f === 'sohu' ? ' inputmode="numeric"' : '') + '>';
-  return '<div class="f"><label>' + label + '</label><div class="val">' + input + '<button class="sm" onclick="edit(' + i + ',\'' + f + '\')">Sửa</button></div></div>';
-}
-window.edit = async function (i, f) {
-  var p = LIST[i], v = $(f + i).value;
-  $('err' + i).textContent = 'Đang xử lý…';
-  try {
-    await loadGeo();
-    var r = await applyEdit(p, f, v);
-    if (!r.ok) { $('err' + i).textContent = r.msg; return; }
-    LIST[i] = r.p; SEL[r.p.key] = true; render();
-  } catch (e) { $('err' + i).textContent = 'Lỗi: ' + (e.message || e); }
-};
-window.sel = function (i, on) { SEL[LIST[i].key] = on; selInfo(); };
-window.tickAll = function () { LIST.forEach(function (p) { if (p.chacChan && kind(p) !== 'done') SEL[p.key] = true; }); render(); };
-function selInfo() {
-  var n = LIST.filter(function (p) { return SEL[p.key] && p.coTheLuu && kind(p) !== 'done'; }).length;
-  $('selInfo').textContent = 'Đã chọn ' + n + ' đơn';
-  $('btnSave').disabled = !n || BUSY;
-}
-window.saveSel = async function () {
-  var ps = LIST.filter(function (p) { return SEL[p.key] && p.coTheLuu && kind(p) !== 'done'; });
-  if (!ps.length || BUSY) return;
-  $('btnSave').disabled = true; busy(true, 'Đang lưu ' + ps.length + ' đơn…');
-  try {
-    var res = await saveProposals(ps, function (t) { $('status').textContent = t; });
-    LIST.forEach(function (p) { if (res[p.key]) { p.status = res[p.key]; if (!/LỖI/.test(res[p.key])) SEL[p.key] = false; } });
-    var ok = Object.keys(res).filter(function (k) { return !/LỖI/.test(res[k]); }).length;
-    busy(false, 'Đã lưu ' + ok + '/' + ps.length + ' đơn lên Pancake');
-    render();
-  } catch (e) { busy(false, 'Lỗi khi lưu: ' + (e.message || e)); selInfo(); }
+    if (fromAuto) {
+      var st = loadState(), now = Date.now();
+      PROPS.forEach(function (p) { if (!p.status && !st[p.key]) st[p.key] = { s: 'can-xem', t: now }; });
+      saveState(st);
+    }
+  } catch (e) { say('Lỗi khi quét: ' + (e.message || e)); setBusy(false, 'Có lỗi khi quét, bấm "Mở nhật ký" để xem.'); }
 };
 
-// ---------- nhật ký ----------
-function renderLog() {
-  var log = getLog().slice().reverse();
-  $('logList').innerHTML = log.length ? log.slice(0, 300).map(function (r) {
-    return '<div class="logrow"><span class="mute">' + esc(r[0]) + '</span><span><b>' + esc(r[4]) + '</b> ' + esc(r[2]) + ' · ' + esc(r[1]) + ' · ' + esc(r[3]) + '<br><span class="mute">' + esc(r[5]) + '</span></span></div>';
-  }).join('') : '<p class="mute">Chưa có gì.</p>';
-}
-window.downloadLog = function () {
-  var rows = [['Thoi gian', 'Trang', 'Don', 'SDT', 'Ket qua', 'Chi tiet']].concat(getLog());
-  var csv = '\ufeff' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'nhat-ky-nhap-don.csv'; a.click();
+// ---------- lưu ----------
+window.doSave = async function (onlySure) {
+  if (BUSY && !onlySure) return;
+  var ps = PROPS.filter(function (p) { return (onlySure ? p.chacChan : p.tick) && p.coTheLuu && !/ĐÃ LƯU/.test(p.status || ''); });
+  if (!PROPS.length) { $('status').textContent = 'Chưa có đơn nào. Bấm "1. Quét đơn" trước.'; return; }
+  if (!ps.length) { $('status').textContent = 'Chưa tick đơn nào để lưu.'; return; }
+  setBusy(true, 'Đang lưu ' + ps.length + ' đơn lên Pancake (25 đơn cùng lúc)...');
+  try {
+    var res = await saveProposals(ps, function (x) { $('status').textContent = x; });
+    var ok = 0, bad = 0;
+    PROPS.forEach(function (p) { if (res[p.key]) { p.status = res[p.key]; if (/LỖI/.test(res[p.key])) bad++; else { ok++; p.tick = false; } say('Đơn #' + p.don + ' (' + p.shopName + '): ' + res[p.key]); } });
+    fillGrid();
+    setBusy(false, 'Đã lưu ' + ok + '/' + ps.length + ' đơn lên Pancake' + (bad ? ', ' + bad + ' đơn lỗi (xem cột Kết quả)' : '') + '.');
+  } catch (e) { say('Lỗi khi lưu: ' + (e.message || e)); setBusy(false, 'Có lỗi khi lưu, bấm "Mở nhật ký" để xem.'); }
+};
+
+// ---------- tự động ----------
+function autoMinutes() { return Math.max(1, parseInt(loadCfg().minutes, 10) || 10); }
+window.toggleAuto = function () {
+  if (TIMER) {
+    clearInterval(TIMER); TIMER = null;
+    $('btnAuto').textContent = 'Bật tự động'; $('btnAuto').className = 'btn b-gray';
+    $('status').textContent = 'Đã tắt tự động.'; return;
+  }
+  var m = autoMinutes();
+  TIMER = setInterval(function () { doScan(true); }, m * 60000);
+  $('btnAuto').textContent = 'Đang tự động (bấm để tắt)'; $('btnAuto').className = 'btn b-orange';
+  say('Bật tự động: quét đơn hôm nay mỗi ' + m + ' phút và tự lưu đơn chắc chắn (chỉ chạy khi trang này đang mở).');
+  doScan(true);
 };
 
 // ---------- cài đặt ----------
-function loadKeyForm() {
-  $('k-ds').textContent = deepseekKey() ? '(đã có)' : '(chưa có)';
-  var SH = getShops();
-  $('keyForm').innerHTML = SH.map(function (s) {
-    var pk = Object.keys(s.products), id = esc(s.shop_id);
-    return '<div class="shopkeys"><div class="row"><b style="flex:1">' + esc(s.name) + '</b><span class="badge ' + (shopEnabled(s) ? 'b-ok">Sẵn sàng' : 'b-warn">Chưa đủ') + '</span></div>' +
-      '<div class="mute">Shop ' + id + ' · Trang ' + esc(s.page_id || '?') + ' · ' + (pk.length ? 'Combo ' + esc(pk.join(', ')) + ' ' + esc(s.unit) + (s.kindTxt ? ' (' + esc(s.kindTxt) + ')' : '') : 'chưa có sản phẩm') + '</div>' +
-      '<div class="f"><label>API key POS ' + (s.pos ? '(đã có)' : '(chưa có)') + ' · <a href="https://pos.pancake.vn/shop/' + id + '/setting/third-party" target="_blank" rel="noopener">mở trang lấy</a></label><input type="password" id="pos_' + id + '" autocomplete="off"></div>' +
-      '<div class="f"><label>Token trang ' + (s.page ? '(đã có)' : '(chưa có)') + (s.page_id ? ' · <a href="https://pancake.vn/' + esc(s.page_id) + '/setting/tools" target="_blank" rel="noopener">mở trang lấy</a> (chỉ bấm Sao chép)' : '') + '</label><input type="password" id="page_' + id + '" autocomplete="off"></div>' +
-      '<div class="row" style="margin-top:8px"><button class="sm pri" data-id="' + id + '" onclick="saveShopKeys(this.dataset.id)">Lưu &amp; tải sản phẩm</button><button class="sm" data-id="' + id + '" onclick="delShop(this.dataset.id)">Xoá trang</button></div></div>';
+window.openUrl = function (u) { window.open(u, '_blank', 'noopener'); };
+window.pasteInto = async function (id) {
+  try { var t = await navigator.clipboard.readText(); if (t) $(id).value = t.trim(); }
+  catch (e) { $(id).focus(); $('cfgMsg').textContent = 'Trình duyệt không cho đọc bộ nhớ tạm: bấm vào ô rồi nhấn Ctrl+V (điện thoại: giữ tay vào ô > Dán).'; }
+};
+function stHtml(ok) { return ok ? '<span class="st-ok">✓ đã có</span>' : '<span class="st-no">✗ chưa có</span>'; }
+function fieldHtml(label, id, ok, url, tip) {
+  return '<div class="fld"><div class="top"><b>' + label + '</b>' + stHtml(ok) + '</div><div class="rowi"><input type="password" id="' + id + '" autocomplete="off" class="secret" placeholder="' + (ok ? 'đã có — để trống nếu giữ nguyên' : '') + '">' +
+    (url ? '<button class="sbtn" onclick="openUrl(\'' + url + '\')">Mở trang lấy</button>' : '') +
+    '<button class="sbtn" onclick="pasteInto(\'' + id + '\')"><b>Dán</b></button></div><div class="tip">' + tip + '</div></div>';
+}
+function loadCfgForm() {
+  var c = loadCfg();
+  $('st-ds').innerHTML = stHtml(!!deepseekKey());
+  $('f-min').value = autoMinutes();
+  $('shopForms').innerHTML = getShops().map(function (s) {
+    var id = esc(s.shop_id), pk = Object.keys(s.products);
+    return '<div class="shopbox"><h3>' + esc(s.name) + ' <span>shop ' + id + ' · trang ' + esc(s.page_id || '?') + ' · ' +
+      (pk.length ? 'combo ' + esc(pk.join(', ')) + ' ' + esc(s.unit) : 'chưa có sản phẩm') + '</span>' +
+      '<button class="sbtn" style="margin-left:auto" data-id="' + id + '" onclick="delShop(this.dataset.id)">Xoá trang</button></h3>' +
+      fieldHtml('API key POS - ' + esc(s.name), 'pos_' + id, !!s.pos, 'https://pos.pancake.vn/shop/' + id + '/setting/third-party', 'Bấm Chi tiết > tab API Key > bấm biểu tượng copy') +
+      fieldHtml('Token trang - ' + esc(s.name), 'page_' + id, !!s.page, s.page_id ? 'https://pancake.vn/' + esc(s.page_id) + '/setting/tools' : '', 'Kéo xuống "Public API access token" > Sao chép (KHÔNG bấm Tạo Token)') +
+      '</div>';
   }).join('');
 }
 async function reloadProducts(id) {
-  try { var r = await refreshShop(id); return 'đã tải ' + r.count + ' combo (' + Object.keys(r.products).join(', ') + ' ' + r.unit + ')' + (r.skipped.length ? '; bỏ qua: ' + r.skipped.slice(0, 3).join('; ') : ''); }
+  try { var r = await refreshShop(id); return 'đã đọc ' + r.count + ' combo từ Pancake (' + Object.keys(r.products).join(', ') + ' ' + r.unit + ')' + (r.skipped.length ? '; bỏ qua: ' + r.skipped.slice(0, 3).join('; ') : ''); }
   catch (e) {
     var s = findShop(id), pk = s ? Object.keys(s.products) : [];
     if (pk.length) return 'dùng ' + pk.length + ' combo có sẵn (' + pk.join(', ') + ' ' + s.unit + ')';
-    return 'chưa tải được sản phẩm: ' + (e.message || e);
+    return 'chưa đọc được sản phẩm: ' + (e.message || e);
   }
 }
-window.saveShopKeys = async function (id) {
-  upsertShop({ shop_id: id, pos: $('pos_' + id).value.trim(), page: $('page_' + id).value.trim() });
-  $('keyMsg').textContent = 'Đang tải sản phẩm…';
-  $('keyMsg').textContent = findShop(id).name + ': ' + await reloadProducts(id);
-  loadKeyForm(); renderShopChips();
+window.saveAll = async function () {
+  var c = loadCfg();
+  var d = $('f-ds').value.trim(); if (d) c.deepseek = d;
+  c.minutes = Math.max(1, parseInt($('f-min').value, 10) || 10);
+  saveCfg(c);
+  var lines = [];
+  getShops().forEach(function (s) { upsertShop({ shop_id: s.shop_id, pos: $('pos_' + s.shop_id).value.trim(), page: $('page_' + s.shop_id).value.trim() }); });
+  var nid = $('n-shop').value.replace(/\D/g, ''), npg = $('n-page').value.replace(/\D/g, '');
+  if (nid || npg) {
+    if (!nid || !npg) { $('cfgMsg').textContent = 'Trang mới cần cả mã shop và mã trang (chỉ gồm chữ số).'; return; }
+    upsertShop({ shop_id: nid, page_id: npg, name: $('n-name').value.trim() || ('Shop ' + nid), pos: $('n-pos').value.trim(), page: $('n-tok').value.trim() });
+    ['n-name', 'n-shop', 'n-page', 'n-pos', 'n-tok'].forEach(function (k) { $(k).value = ''; });
+  }
+  $('cfgMsg').textContent = 'Đang lưu và đọc sản phẩm...';
+  var SH = getShops();
+  for (var i = 0; i < SH.length; i++) { if (SH[i].pos) lines.push(SH[i].name + ': ' + await reloadProducts(SH[i].shop_id)); }
+  loadCfgForm(); renderShops();
+  $('cfgMsg').textContent = 'Đã lưu.\n' + lines.join('\n');
+  if (getShops().some(shopEnabled)) { alertBox('Đã lưu. Chuyển sang tab "Nhập đơn" và bấm "1. Quét đơn".'); tab('main'); }
 };
-window.addShop = async function () {
-  var id = $('n_shop').value.replace(/\D/g, ''), pg = $('n_page').value.replace(/\D/g, '');
-  if (!id || !pg) { $('keyMsg').textContent = 'Cần nhập mã shop và mã trang (chỉ gồm chữ số).'; return; }
-  upsertShop({ shop_id: id, page_id: pg, name: $('n_name').value.trim() || ('Shop ' + id), pos: $('n_pos').value.trim(), page: $('n_tok').value.trim() });
-  ['n_name', 'n_shop', 'n_page', 'n_pos', 'n_tok'].forEach(function (k) { $(k).value = ''; });
-  $('keyMsg').textContent = 'Đang tải sản phẩm…';
-  $('keyMsg').textContent = findShop(id).name + ': ' + await reloadProducts(id);
-  loadKeyForm(); renderShopChips();
-};
-function confirmBox(t) { try { return window.confirm(t); } catch (e) { return true; } }
+function alertBox(t) { $('status').textContent = t; }
 window.delShop = function (id) {
-  var s = findShop(id); if (!s || !confirmBox('Xoá trang ' + s.name + ' khỏi máy này?')) return;
-  removeShop(id); loadKeyForm(); renderShopChips();
+  var s = findShop(id); if (!s) return;
+  try { if (!window.confirm('Xoá trang ' + s.name + ' khỏi máy này?')) return; } catch (e) {}
+  removeShop(id); loadCfgForm(); renderShops();
 };
-window.saveDs = function () {
-  var d = $('deepseek').value.trim(); if (!d) return;
-  var c = loadCfg(); c.deepseek = d; saveCfg(c); $('deepseek').value = ''; loadKeyForm();
-};
-window.clearKeys = function () {
-  if (!confirmBox('Xoá hết trang và chìa khóa khỏi máy này?')) return;
-  localStorage.removeItem(CFG_KEY); $('keyMsg').textContent = 'Đã xoá cài đặt khỏi máy này.'; loadKeyForm(); renderShopChips();
+window.clearAll = function () {
+  try { if (!window.confirm('Xoá hết trang và chìa khóa khỏi máy này?')) return; } catch (e) {}
+  localStorage.removeItem(CFG_KEY); loadCfgForm(); renderShops(); $('cfgMsg').textContent = 'Đã xoá cài đặt khỏi máy này.';
 };
 window.runTest = async function () {
-  $('keyMsg').textContent = 'Đang kiểm tra…';
-  try { $('keyMsg').textContent = (await testKeys()).join('\n'); } catch (e) { $('keyMsg').textContent = 'Lỗi: ' + e.message; }
+  $('cfgMsg').textContent = 'Đang kiểm tra...';
+  try { $('cfgMsg').textContent = (await testKeys()).join('\n'); } catch (e) { $('cfgMsg').textContent = 'Lỗi: ' + e.message; }
 };
 window.importFile = function (inp) {
   var f = inp.files && inp.files[0]; if (!f) return;
   var rd = new FileReader();
-  rd.onload = function () {
+  rd.onload = async function () {
     try {
-      var txt = String(rd.result).replace(/^\ufeff/, '');
-      var n = importConfigJson(JSON.parse(txt));
-      loadKeyForm(); renderShopChips();
+      var n = importConfigJson(JSON.parse(String(rd.result).replace(/^\ufeff/, '')));
+      inp.value = '';
       if (!n) { $('impMsg').textContent = 'Không thấy trang nào trong file này.'; return; }
-      $('impMsg').textContent = 'Đã nạp ' + n + ' mục. Đang đọc sản phẩm từ Pancake…';
-      (async function () {
-        var lines = [], SH = getShops();
-        for (var i = 0; i < SH.length; i++) { if (SH[i].pos) lines.push(SH[i].name + ': ' + await reloadProducts(SH[i].shop_id)); }
-        $('impMsg').textContent = 'Đã nạp từ config.json.\n' + lines.join('\n');
-        loadKeyForm(); renderShopChips();
-      })();
+      $('impMsg').textContent = 'Đã nạp ' + n + ' mục, đang đọc sản phẩm từ Pancake...';
+      var lines = [], SH = getShops();
+      for (var i = 0; i < SH.length; i++) { if (SH[i].pos) lines.push(SH[i].name + ': ' + await reloadProducts(SH[i].shop_id)); }
+      $('impMsg').textContent = 'Đã nạp từ config.json.\n' + lines.join('\n');
+      loadCfgForm(); renderShops();
     } catch (e) { $('impMsg').textContent = 'File không đọc được: ' + e.message; }
-    inp.value = '';
   };
   rd.readAsText(f, 'utf-8');
 };
 
 // ---------- khởi động ----------
 quick(0, 0);
-renderShopChips();
-loadGeo().catch(function () {});
-try { var au = JSON.parse(localStorage.getItem('nhapdon_auto') || 'null'); if (au) { $('autoMin').value = au.m || 10; if (au.on) { $('auto').checked = true; setAuto(); } } } catch (e) {}
-if (!getShops().some(shopEnabled)) { tab('cai'); }
+renderShops();
+loadGeo().catch(function () { say('Không tải được danh sách địa chỉ (geo.json).'); });
+if (!getShops().some(shopEnabled)) { tab('cfg'); $('status').textContent = 'Chưa có đủ chìa khóa, vào tab "Cài đặt chìa khóa" trước.'; }
 }
 </script>
 </body>
