@@ -824,6 +824,7 @@ function detectKinds(msgs, shop) {
     if (found['hong xiem']) delete found['hong'];
   } else {
     if (found['tom chua']) delete found['tom'];
+    if (shop && shop.kind === 'tom chua' && found['tom']) { delete found['tom']; found['tom chua'] = 1; }
     if (found['tep chua']) delete found['tep'];
   }
   return { kinds: Object.keys(found), many: many };
