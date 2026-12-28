@@ -289,6 +289,11 @@ function resolveAddressCore(txt) {
       commHits.push({ p: m.item._p, d: m.item._d, c: m.item, prefixed: m.prefixed });
     });
   }
+  // 'Thanh Xuân, Hà Nội' = Quận Thanh Xuân, không phải Xã Thanh Xuân (Sóc Sơn): bỏ xã trùng tên với huyện đã thấy
+  if (distCands.length) {
+    var dNames = distCands.map(function (x) { return baseName(x.item.name); });
+    commHits = commHits.filter(function (x) { return x.prefixed || dNames.indexOf(baseName(x.c.name)) < 0; });
+  }
   var prefC = commHits.filter(function (x) { return x.prefixed; });
   if (prefC.length) commHits = prefC;
   if (commHits.length === 1) {
@@ -702,7 +707,8 @@ function parseTime(t) {
 }
 function msgText(m) {
   var t = m.original_message || m.message || '';
-  return String(t).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return String(t).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/\r/g, '')
+    .replace(/[ \t\f\v\u00A0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 // Lấy tin khách + tin shop chốt/xác nhận đơn (bỏ tin bảng giá)
 function digestMessages(shop, msgs, orderTime) {
@@ -722,8 +728,8 @@ function digestMessages(shop, msgs, orderTime) {
     if (!priceList && / (chot|len don|xac nhan|da len|em len|gui ve|ship ve|giao ve|gui cho|gui anh|gui chi|ship anh|ship chi|don cua|dia chi cua|thong tin nhan|nguoi nhan|tong (tien|cong)|cod|dong goi|em gui) /.test(n)) all.push('[SHOP] ' + t);
   });
   var transcript = recent.slice(-40).map(function (m) {
-    var t = msgText(m); if (!t) return null;
-    if (t.length > 400) t = t.slice(0, 400);
+    var t = msgText(m).replace(/\n/g, ' / '); if (!t) return null;
+    if (t.length > 700) t = t.slice(0, 700);
     return (isShop(m) ? 'S' : 'K') + ': ' + t;
   }).filter(Boolean).join('\n');
   return { allMsgs: all, transcript: transcript };
@@ -755,11 +761,69 @@ function addrScore(s) {
   if (findPlace(t, getProvinces(), 'tinh|thanh pho', 'P') || findProvinceAlias(t, getProvinces())) sc++;
   return sc;
 }
+// Tin shop CHỐT ĐƠN ("Em xin chốt đơn hàng như sau: - Mắm tôm chua Huế: 99k x 2 hũ ... - Thông tin giao hàng: SĐT.., địa chỉ ...")
+// là bản shop đã chốt với khách -> tin cậy nhất cho số lượng và địa chỉ
+function isConfirmMsg(m) {
+  var n = ' ' + norm(m) + ' ';
+  return / (chot don|len don|xac nhan don) /.test(n) && / (thong tin (giao |nhan )?hang|thong tin nguoi nhan|nguoi nhan|dia chi|tong tien|phi ship) /.test(n);
+}
+var ADDR_HEAD_RE = /^ (thong tin (giao |nhan )?hang|thong tin nguoi nhan|nguoi nhan|dia chi( giao hang| nhan hang| nhan)?|giao (den|toi|ve)) /;
+function isProvSeg(sg) { var t = ' ' + textOf(sg) + ' '; return !!(findPlace(t, getProvinces(), 'tinh|thanh pho', 'P') || findProvinceAlias(t, getProvinces())); }
+function parseShopConfirm(msgs) {
+  var out = { qty: null, addr: null, name: null };
+  msgs.forEach(function (m0) {
+    if (String(m0).indexOf('[SHOP] ') !== 0) return;
+    var m = String(m0).slice(7);
+    if (!isConfirmMsg(m)) return;
+    var q = null, a = null, nm = null;
+    var lines = m.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (lines.length <= 2) lines = m.split(/\s+-\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    for (var li = 0; li < lines.length; li++) {
+      var l2 = lines[li].replace(/^[\-•*+–\s]+/, '');
+      var nl = ' ' + norm(l2) + ' ';
+      if (ADDR_HEAD_RE.test(nl)) {
+        var v = l2.indexOf(':') >= 0 ? l2.slice(l2.indexOf(':') + 1) : l2;
+        // địa chỉ có thể nằm tiếp ở (các) dòng sau -> nối thêm tới dòng 'Cảm ơn' hoặc mục 'Ghi chú:' khác
+        var more = [];
+        for (var lj = li + 1; lj < lines.length; lj++) {
+          if (/ (cam on|chuc|thank) /.test(' ' + norm(lines[lj]) + ' ') || /^[^:\d]{2,25}:/.test(lines[lj].replace(/^[\-•*+–\s]+/, ''))) break;
+          more.push(lines[lj].replace(/^[\s\-]+|[\s\-]+$/g, ''));
+        }
+        if (more.length) v = v + ', ' + more.join(', ');
+        v = v.replace(/[()[\]]/g, ', ');
+        v = v.replace(W('(s[đd]t|đt|số điện thoại|so dien thoai|điện thoại|dien thoai|zalo)\\s*[:.]?', 'gi'), ' ');
+        v = v.replace(/(\+?84|0)[\d.\s]{8,13}\d/g, ' ');
+        v = v.replace(W('(địa chỉ|dia chi)\\s*(nhận|nhan|giao)?\\s*(hàng|hang)?\\s*[:.]?', 'gi'), ' , ');
+        var keep = [];
+        v.split(/\s+-\s+|\s*,\s*/).map(function (x) { return trimPunct(x); }).filter(Boolean).forEach(function (sg) {
+          var ns = ' ' + expandAbbr(norm(sg)).trim() + ' ';
+          var isAddr = /\d/.test(sg) || addrScore(sg) > 0;
+          if (!isAddr && !keep.length && /^ (anh|chi|em|co|chu|bac|ong|ba|a|c|mr|ms) /.test(ns) && ns.trim().split(' ').length <= 5) { nm = sg; return; }
+          keep.push(sg);
+        });
+        // phần ghi thêm sau tên tỉnh (số nhà trong ngoặc) là địa chỉ chi tiết -> đưa lên đầu
+        var pi = -1;
+        keep.forEach(function (sg, k) { if (isProvSeg(sg)) pi = k; });
+        if (pi >= 0 && pi < keep.length - 1) keep = keep.slice(pi + 1).concat(keep.slice(0, pi + 1));
+        if (keep.length) a = keep.join(', ');
+        continue;
+      }
+      if (!q && !/ (phi ship|ship|tong|giam gia|thanh toan|coc) /.test(nl)) {
+        var mq = nl.match(/ x ?(\d{1,2}) ?(hu|hop|lo|cay|goc|c|combo)? /) || nl.match(/(?<!\d)(\d{1,2}) ?(hu|hop|lo|cay|goc) /) || nl.match(/ combo (\d{1,2}) /);
+        if (mq) q = parseInt(mq[1], 10);
+      }
+    }
+    if (q) out.qty = q;
+    if (a) { out.addr = a; out.name = nm; }
+  });
+  return out;
+}
 function guessAddressText(msgs) {
   var best = null, bestScore = 0;
   msgs.forEach(function (m0) {
     var isShopMsg = String(m0).indexOf('[SHOP] ') === 0;
     var m = String(m0).replace(/^\[SHOP\] /, '');
+    if (isShopMsg && isConfirmMsg(m)) return;   // tin chốt đơn đã đọc riêng
     var sc = addrScore(m);
     if (isShopMsg && sc < 2) sc = 0;
     if (sc >= bestScore && sc > 0) { best = m; bestScore = sc; }
@@ -790,7 +854,7 @@ function guessAddressText(msgs) {
   c = c.replace(W('(\\d+|một|hai|ba|bốn|năm|tám|mười)\\s*(hũ|hủ|hu|hộp|hop|lọ|lo|combo|cây|cay|gốc|goc)', 'gi'), ' ');
   c = c.replace(W('(nhé shop|shop ơi|shop oi|em ơi|e ơi|nhé|nhe|nha|nhaa|ạ|à|shop|ok|oke|vâng|dạ)', 'gi'), ' ');
   c = c.replace(W('tổ một', 'gi'), 'tổ 1');
-  return trimPunct(c.replace(/\s+/g, ' '));
+  return trimPunct(c.replace(/\s+/g, ' ').replace(/_/g, ' '));
 }
 var MAM_KINDS = ['ca ro', 'muc', 'ruoc', 'tom chua', 'tom', 'ca com', 'ca linh', 'ca sac', 'ca loc', 'ca thu', 'ca chot', 'ca nuc', 'ca trich', 'ca bo hom', 'nem', 'tep', 'tep chua', 'mam cua', 'oc', 'ca keo', 'ca tra', 'ca da', 'ca me', 'ca bong'];
 var TREE_KINDS = ['mit thai', 'mit nghe', 'mit to nu', 'mit da xanh', 'mit changai', 'mit mat', 'mit tiec', 'mit', 'sau rieng', 'bo', 'xoai', 'buoi', 'cam', 'quyt', 'chanh', 'nhan', 'vai', 'chom chom', 'oi', 'mang cau', 'na', 'du du', 'thanh long', 'mac ca', 'ca phe', 'tieu', 'dua', 'khe', 'hong', 'le', 'man', 'dao', 'mang cut', 'vu sua', 'cherry', 'nho', 'sung', 'tao', 'luu', 'chuoi', 'dua luoi', 'sapo', 'hong xiem', 'bon bon', 'dau da'];
@@ -843,6 +907,11 @@ function aiPrompt(transcript, shop) {
     'Hoi thoai:\n' + transcript;
 }
 async function askAI(transcript, shop) {
+  var r = await askAIOnce(transcript, shop);
+  if (r && r.err) { await sleepMs(800); var r2 = await askAIOnce(transcript, shop); if (r2 && !r2.err) return r2; r.err += ' (da thu 2 lan)'; }
+  return r;
+}
+async function askAIOnce(transcript, shop) {
   var key = deepseekKey();
   if (!key) return null;
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 60000);
@@ -861,7 +930,12 @@ async function askAI(transcript, shop) {
 }
 
 // ---------------- phân tích 1 đơn ----------------
-function orderNeeds(o) { return (!o.items || !o.items.length) || (!o.shipping_address || !o.shipping_address.commune_id); }
+// Địa chỉ đã lưu nhưng bị dính cả mẫu tin chốt đơn (lỗi bản cũ) -> nhập lại
+function badAddress(o) {
+  var a = o.shipping_address && o.shipping_address.address;
+  return !!a && / (chot don|phi ship|tong tien|thong tin (giao |nhan )?hang|mien phi giao|giam gia) /.test(' ' + norm(a) + ' ');
+}
+function orderNeeds(o) { return (!o.items || !o.items.length) || (!o.shipping_address || !o.shipping_address.commune_id) || badAddress(o); }
 function slimOrder(o) {
   return {
     id: o.id, bill_full_name: o.bill_full_name || '', bill_phone_number: o.bill_phone_number || '', note: o.note || '',
@@ -877,7 +951,7 @@ function slimOrder(o) {
 function newRes(o, shop) {
   return {
     so_hu: null, variation_id: null, product_id: null, dia_chi: null, province: null, district: null, commune: null, ten_nhan: null,
-    can_san_pham: !o.items || !o.items.length, can_dia_chi: !o.shipping_address || !o.shipping_address.commune_id,
+    can_san_pham: !o.items || !o.items.length, can_dia_chi: !o.shipping_address || !o.shipping_address.commune_id || badAddress(o),
     van_de: [], is_new: false, multi: false, unit: shop.unit
   };
 }
@@ -903,9 +977,12 @@ async function analyzeOrder(shop, o, pre) {
     res.van_de.push(why + ds + ' - ban tu xu ly don nay');
   }
   // Đơn để bạn tự xử lý (res.multi) vẫn tách sẵn địa chỉ để bạn chỉ cần sửa số lượng; tool không tự lưu đơn này
+  var cf = parseShopConfirm(allMsgs);
   if (res.can_san_pham && !res.multi) {
     var g = guessQuantity(allMsgs);
     var q = ai ? ai.so_hu : g;
+    // shop đã chốt đơn ghi rõ 'x N hũ' -> lấy số đó (bản chốt cuối giữa shop và khách)
+    if (cf.qty) { g = cf.qty; q = cf.qty; }
     if (shop.tree) {
       // Trang cây: số cây phải CHẮC CHẮN, không thì cả đơn để bạn tự nhập
       var unsure = null;
@@ -923,6 +1000,10 @@ async function analyzeOrder(shop, o, pre) {
   }
   if (res.can_dia_chi) {
     var tries = [];
+    if (cf.addr) {
+      tries.push({ addr: cf.addr, detail: null });
+      if (cf.name && !res.ten_nhan) res.ten_nhan = cf.name.replace(/^(anh|chị|chi|em|cô|co|chú|chu|bác|bac|a|c)\s+/i, '').trim();
+    }
     if (ai) {
       if (ai.ten_nguoi_nhan) res.ten_nhan = ai.ten_nguoi_nhan;
       if (ai.chac_chan === false && ai.ly_do) res.van_de.push('AI luu y: ' + ai.ly_do);
@@ -1117,7 +1198,7 @@ async function scanShop(shop, range, state, opts, say) {
   var seenPhones = {};
   orders.forEach(function (o) { if (o.bill_phone_number && !orderNeeds(o) && !seenPhones[o.bill_phone_number]) seenPhones[o.bill_phone_number] = o.id; });
   var skip = function (o) {
-    if (opts.ignoreState) return false;
+    if (opts.ignoreState || badAddress(o)) return false;
     var s = state[shop.shop_id + '-' + o.id];
     if (!s) return false;
     if (s.s === 'can-xem' || s.s === 'mot-phan') return opts.auto && (Date.now() - s.t) < 30 * 60000;
