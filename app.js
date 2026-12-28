@@ -23,7 +23,9 @@ function expandAbbr(n) {
     [/ (tphn|tp hn) /g, ' ha noi '],
     [/ gv /g, ' go vap '], [/ pn /g, ' phu nhuan '], [/ (bth|bthanh) /g, ' binh thanh '],
     [/ btan /g, ' binh tan '], [/ cg /g, ' cau giay '], [/ hbt /g, ' hai ba trung '],
-    [/ hk /g, ' hoan kiem '], [/ hn /g, ' ha noi ']
+    [/ hk /g, ' hoan kiem '], [/ hn /g, ' ha noi '],
+    // Quận 2, Quận 9 (HCM) đã gộp thành TP Thủ Đức từ 2021
+    [/ quan (2|9) /g, ' thu duc ']
   ];
   for (var i = 0; i < rules.length; i++) {
     // chạy 2 lần để bắt các từ viết tắt đứng sát nhau
@@ -447,19 +449,51 @@ function osmPick(results, pHint, dHint) {
 }
 
 // Giải 1 địa chỉ đầy đủ: cũ -> mới -> bản đồ -> chọn nơi hợp lý nhất
+// Tên xã viết sai cách/dấu (vd 'da mrong' = Xã Đạ M'Rông): so tên bỏ hết khoảng trắng trong huyện đã biết
+function fuzzyCommune(txt, p, d) {
+  var sq = txt.replace(/\s+/g, ''), dsq = baseName(d.name).replace(/\s+/g, ''), hits = [];
+  getCommunes(p.id, d.id).forEach(function (c) {
+    var b = baseName(c.name).replace(/\s+/g, '');
+    if (b.length < 5) return;
+    var cnt = sq.split(b).length - 1;
+    if (cnt >= (b === dsq ? 2 : 1)) hits.push(c);
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
 async function resolveAddress(txt, addr) {
   var r = resolveAddressCore(txt);
+  // Ghi tỉnh MỚI (sau sáp nhập) với xã/huyện CŨ, vd 'Gành Dầu, Phú Quốc, An Giang' (cũ là Kiên Giang) -> thử các tỉnh cũ cùng gộp
+  if (!r.c && !r.d && r.p && r.p.new_id) {
+    var pb = baseName(r.p.name);
+    var sis = getProvinces().filter(function (x) { return x.new_id === r.p.new_id && String(x.id) !== String(r.p.id); });
+    for (var si = 0; si < sis.length; si++) {
+      var txt2 = (' ' + txt + ' ').replace(' ' + pb + ' ', ' ' + baseName(sis[si].name) + ' ');
+      var r2 = resolveAddressCore(txt2);
+      if (r2.c && String(r2.p.id) === String(sis[si].id)) {
+        r2.note = ['Khach ghi tinh moi ' + r.p.name + ' - tool tim theo tinh cu ' + sis[si].name, r2.note].filter(Boolean).join('; ');
+        return r2;
+      }
+    }
+  }
   if (r.c && r.wide) {
     var nr0 = null; try { nr0 = resolveNew(txt); } catch (e) {}
     if (nr0 && nr0.c && nr0.prefixed) { r.p = nr0.p; r.d = null; r.c = nr0.c; r.isNew = true; r.sure = true; r.note = 'Dia chi kieu MOI: ' + nr0.c.name + ', ' + nr0.p.name; }
     return r;
   }
   if (r.c) return r;
-  var nr = null; try { nr = resolveNew(txt); } catch (e) {}
+  var nr = null, nrWeak = null; try { nr = resolveNew(txt); } catch (e) {}
   if (nr && nr.c) {
-    r.p = nr.p; r.d = null; r.c = nr.c; r.isNew = true; r.sure = true;
-    r.note = 'Dia chi kieu MOI: ' + nr.c.name + ', ' + nr.p.name + (nr.prefixed ? '' : ' (khach khong ghi chu xa/phuong)');
-    return r;
+    // tên phường mới không kèm chữ 'phường/xã' mà trùng tên quận/huyện cũ đã thấy -> tra bản đồ theo tên đường trước
+    if (!nr.prefixed && r.d) nrWeak = nr;
+    else {
+      r.p = nr.p; r.d = null; r.c = nr.c; r.isNew = true; r.sure = true;
+      r.note = 'Dia chi kieu MOI: ' + nr.c.name + ', ' + nr.p.name + (nr.prefixed ? '' : ' (khach khong ghi chu xa/phuong)');
+      return r;
+    }
+  }
+  if (r.d && !r.c) {
+    var fc = fuzzyCommune(txt, r.p, r.d);
+    if (fc) { r.c = fc; r.sure = true; r.note = 'Tool doan ten xa gan dung: ' + fc.name; return r; }
   }
   var street = streetQuery(addr), sn = ' ' + expandAbbr(norm(street)) + ' ';
   var isAlias = PROV_ALIAS.some(function (a) { return a[0] === norm(street); });
@@ -518,6 +552,10 @@ async function resolveAddress(txt, addr) {
     var tt = getCommunes(r.p.id, r.d.id).filter(function (c) { return norm(c.name).indexOf('thi tran ') === 0 && baseName(c.name) === baseName(r.d.name); })[0];
     if (tt) { r.c = tt; r.sure = true; r.note = 'Khach khong ghi xa/phuong - tool chon trung tam huyen: ' + tt.name; return r; }
   }
+  if (!r.c && nrWeak) {
+    r.p = nrWeak.p; r.d = null; r.c = nrWeak.c; r.isNew = true; r.sure = true;
+    r.note = 'Dia chi kieu MOI: ' + nrWeak.c.name + ', ' + nrWeak.p.name + ' (khach khong ghi chu xa/phuong, ban do khong tra duoc)';
+  }
   return r;
 }
 
@@ -565,7 +603,10 @@ function cleanDetail(d) {
     var pre = d.slice(0, k.index);
     if (!/\d/.test(pre) && pre.trim().split(/\s+/).length <= 4) d = d.slice(k.index);
   }
-  return trimPunct(d);
+  d = trimPunct(d);
+  // còn lại vài chữ nói chuyện ('Tu là', 'cho anh') không phải địa chỉ -> bỏ, tool điền tên xã/phường
+  if (!/\d/.test(d) && !addrKw.test(d) && d.split(/\s+/).length <= 3) return '';
+  return d;
 }
 // Khách ghi đủ xã/huyện/tỉnh nhưng không có số nhà, đường... -> địa chỉ chi tiết = tên xã/phường
 function fillDetail(res) {
@@ -824,6 +865,7 @@ function guessAddressText(msgs) {
     var isShopMsg = String(m0).indexOf('[SHOP] ') === 0;
     var m = String(m0).replace(/^\[SHOP\] /, '');
     if (isShopMsg && isConfirmMsg(m)) return;   // tin chốt đơn đã đọc riêng
+    if (isShopMsg && / (xin|cho em|cung cap|gui giup|ghi ro|vui long) /.test(' ' + norm(m) + ' ')) return;   // shop đang HỎI địa chỉ
     var sc = addrScore(m);
     if (isShopMsg && sc < 2) sc = 0;
     if (sc >= bestScore && sc > 0) { best = m; bestScore = sc; }
@@ -1068,6 +1110,7 @@ function blockNotes(res) {
   return res.van_de.filter(function (t) {
     if (/^AI loi:/.test(t)) return false;
     if (/^AI luu y:/.test(t) && !/trung|don cu|so luong|so hu|loai/i.test(t)) return false;
+    if (/^AI luu y:/.test(t) && !res.can_san_pham && !/trung|don cu/i.test(t)) return false;
     if (/^(Khach khong ghi chu|Dia chi kieu MOI|Tool |Co nhieu noi trung ten \(|Chua chac:|Khach chua gui dia chi)/.test(t)) return false;
     if (res.commune && /^(Chua xac dinh duoc so hu|Khach lay \d+ (hu|cay))/.test(t)) return false;
     return true;
@@ -1075,7 +1118,8 @@ function blockNotes(res) {
 }
 function isComplete(res, body) {
   if (!body || !Object.keys(body).length) return false;
-  if (res.can_dia_chi && !res.commune) return false;
+  // khách chưa cho địa chỉ nhưng đã chốt số lượng -> vẫn lưu sản phẩm (lưu 1 phần), địa chỉ quét lại sau
+  if (res.can_dia_chi && !res.commune && !(res.variation_id && res.van_de.indexOf('Khach chua gui dia chi') >= 0)) return false;
   if (res.can_san_pham && !res.variation_id && !res.commune) return false;
   return true;
 }
@@ -1095,7 +1139,7 @@ function makeProposal(shop, o, res, extra) {
     soHu: res ? soHuText(res) : '', diaChi: res ? diaChiText(res, o) : '',
     vanDe: res ? res.van_de.join('; ') : '', ghiChu: (res && res.ghi_chu) || '', block: block.join('; '),
     chacChan: !!res && isComplete(res, body) && !block.length,
-    partial: !!res && res.can_san_pham && !res.variation_id,
+    partial: !!res && ((res.can_san_pham && !res.variation_id) || (res.can_dia_chi && !res.commune)),
     coTheLuu: Object.keys(body).length > 0, status: ''
   };
   if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; });
